@@ -1,0 +1,66 @@
+import os
+
+from django.core.exceptions import PermissionDenied
+from django.db.models import Q
+from django.http import JsonResponse
+from organizations.models import OrganizationMember
+
+from .models import Course, Teacher
+
+
+def role(user):
+    org = user.active_organization
+    if not org or not user.is_active or not OrganizationMember.objects.filter(
+        user=user, organization=org, deleted_at=None
+    ).exists():
+        raise PermissionDenied
+    if org.created_by_id == user.pk:
+        return "admin"
+    return "teacher" if Teacher.objects.filter(organization=org, user=user).exists() else "student"
+
+
+def courses(user, level):
+    qs = Course.objects.filter(project__organization=user.active_organization).select_related("project")
+    if level == "student":
+        return qs.filter(Q(students=user) | Q(groups__students=user), archived=False).distinct()
+    if level == "teacher":
+        return qs.filter(project__created_by=user)
+    if level == "admin":
+        return qs
+    raise PermissionDenied
+
+
+def limits(course, data):
+    if data["task"] != course.kind or data["source"] != "project":
+        raise ValueError("Используйте тип задачи и данные учебного проекта.")
+    if data.get("size", 48) > course.template.get("size", 48):
+        raise ValueError("Размер изображения превышает лимит преподавателя.")
+    if data["epochs"] > course.epochs or len(data["widths"]) > course.blocks or max(data["widths"]) > course.channels:
+        raise ValueError("Настройки превышают ограничения преподавателя.")
+
+
+class ClassroomMiddleware:
+    """The classroom uses session authentication and its own views, never the upstream REST surface."""
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        return self.get_response(request)
+
+    def process_view(self, request, view, args, kwargs):
+        if os.getenv("VISIONLAB_CLASSROOM", "1") == "0":
+            return None
+        name = request.resolver_match.url_name
+        if name in {"user-login", "user-signup", "logout", "health", "static", "react-app",
+                    "sw.js", "sw-fallback.js", "favicon"}:
+            return None
+        if request.headers.get("Authorization"):
+            return JsonResponse({"error": "Для учебного стенда войдите через браузер."}, status=403)
+        if not request.user.is_authenticated:
+            if name == "main":
+                return None
+            return JsonResponse({"error": "Войдите в аккаунт."}, status=401)
+        request.school_role = role(request.user)
+        if name in {"main", "school", "school-image", "school-experiments"} or request.school_role == "admin":
+            return None
+        return JsonResponse({"error": "Доступно только через учебный кабинет."}, status=403)

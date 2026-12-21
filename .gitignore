@@ -85,3 +85,13 @@ CLAUDE.local.md
 web/libs/editor/tests/coverage
 web/coverage-chunks
 .cache
+
+# Local VisionLab credentials, backups and training outputs
+/.env.*
+!/.env.example
+/backups/
+/vision-jobs/
+*.pt
+*.pth
+*.ckpt
+*.dump

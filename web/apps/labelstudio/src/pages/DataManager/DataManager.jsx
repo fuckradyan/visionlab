@@ -242,7 +242,7 @@ DataManagerPage.context = ({ dmRef }) => {
   const [instructionsTitle, setInstructionsTitle] = useState(null);
 
   const links = {
-    "/settings": "Settings",
+    "/settings": "Настройки",
   };
 
   const updateCrumbs = (currentMode) => {
@@ -253,7 +253,7 @@ DataManagerPage.context = ({ dmRef }) => {
     } else {
       addCrumb({
         key: "dm-crumb",
-        title: "Labeling",
+        title: "Разметка",
       });
     }
   };
@@ -291,6 +291,10 @@ DataManagerPage.context = ({ dmRef }) => {
         </Button>
       )}
 
+      <Link className={buttonVariant({ size: "small", look: "outlined" })}
+        to={"/?project=" + project.id + "&stage=model"} data-external>
+        К модели →
+      </Link>
       {Object.entries(links).map(([path, label]) => (
         <Link
           key={path}

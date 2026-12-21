@@ -40,9 +40,9 @@ export const CreateProject = ({ onClose }) => {
   const rootClass = cn("create-project");
   const tabClass = rootClass.elem("tab");
   const steps = {
-    name: <span className={tabClass.mod({ disabled: !!error }).toClassName()}>Project Name</span>,
-    import: <span className={tabClass.mod({ disabled: uploadDisabled }).toClassName()}>Data Import</span>,
-    config: "Labeling Setup",
+    name: <span className={tabClass.mod({ disabled: !!error }).toClassName()}>Название</span>,
+    import: <span className={tabClass.mod({ disabled: uploadDisabled }).toClassName()}>Загрузка данных</span>,
+    config: "Разметка",
   };
 
   const create = async ({ title, description }) => {
@@ -145,7 +145,7 @@ export const CreateProject = ({ onClose }) => {
     <ModalWindow
       open
       onOpenChange={() => {}}
-      title="Create Project"
+      title="Создание проекта"
       hideHeader
       size="fullscreen"
       // Focus the dialog itself, not its first button (Cancel), so Enter does nothing on open.
@@ -158,7 +158,7 @@ export const CreateProject = ({ onClose }) => {
     >
       <div className={rootClass}>
         <div className={rootClass.elem("header").toClassName()}>
-          <h1>Create Project</h1>
+          <h1>Создание проекта</h1>
           <ToggleItems items={steps} active={step} onSelect={setStep} />
 
           <Space>
@@ -167,9 +167,9 @@ export const CreateProject = ({ onClose }) => {
               look="outlined"
               onClick={onDelete}
               waiting={waiting}
-              aria-label="Cancel project creation"
+              aria-label="Отменить создание проекта"
             >
-              Cancel
+              Отмена
             </Button>
             <Button
               onClick={onCreate}
@@ -177,7 +177,7 @@ export const CreateProject = ({ onClose }) => {
               waitingClickable={false}
               disabled={!project || uploadDisabled || error}
             >
-              Save
+              Сохранить
             </Button>
           </Space>
         </div>

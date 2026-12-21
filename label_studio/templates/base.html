@@ -4,7 +4,7 @@
 {% load filters %}
 
 <!doctype html>
-<html lang="en">
+<html lang="ru">
 <head>
   <meta charset="utf-8"/>
   <meta name="author" content="Label Studio"/>
@@ -46,8 +46,8 @@
   </script>
 
   {% block page_labeling %}
-    <title>Label Studio</title>
-    <link href="{{org_origin}}{% static 'images/favicon.ico' %}" rel="shortcut icon"/>
+    <title>VisionLab</title>
+    <link href="{{org_origin}}{% static 'images/visionlab.svg' %}" rel="shortcut icon"/>
   {% endblock %}
 
   {% block head %}
@@ -56,6 +56,7 @@
   {% get_current_language as LANGUAGE_CODE %}
   {% get_available_languages as LANGUAGES %}
 
+  <link rel="stylesheet" href="{% static 'css/visionlab.css' %}"/>
 </head>
 
 <body{% block body_attrs %}{% endblock %}>
@@ -96,6 +97,7 @@
   var defaultEditorKeymap = JSON.parse({{ settings.EDITOR_KEYMAP|safe }});
 
   window.APP_SETTINGS = Object.assign({
+    schoolRole: "{{ request.school_role|escapejs }}",
 
     user: {
       id: {{ user.pk|json_dumps_ensure_ascii|safe }},
@@ -137,7 +139,7 @@
     },
 
     {% block app_more_settings %}
-      page_title: "Label Studio",
+      page_title: "VisionLab",
       flags: {
         allow_organization_webhooks: {{settings.ALLOW_ORGANIZATION_WEBHOOKS|yesno:"true,false"}},
         storage_persistence: {{ settings.STORAGE_PERSISTENCE|yesno:"true,false" }},

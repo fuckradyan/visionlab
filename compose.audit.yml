@@ -1,0 +1,43 @@
+name: ai-lab-audit
+services:
+  backend:
+    build:
+      context: .
+      target: audit-backend
+      args:
+        INCLUDE_DEV: "true"
+    working_dir: /label-studio
+    environment:
+      VISIONLAB_CLASSROOM: '0'
+      DJANGO_DB: sqlite
+      DJANGO_SETTINGS_MODULE: core.settings.label_studio
+      PYTHONPATH: /label-studio/label_studio
+      LABEL_STUDIO_BASE_DATA_DIR: /tmp/ls-test
+      COLLECT_ANALYTICS: "false"
+      SENTRY_RATE: "0"
+      LOG_DIR: /tmp/pytest_logs
+    command:
+      - /label-studio/.venv/bin/python
+      - -m
+      - pytest
+      - -q
+      - --tb=short
+      - --durations=10
+      - label_studio/tests/test_project_validation.py
+      - label_studio/tests/test_file_upload_api.py
+      - label_studio/tests/test_tasks_upload.py
+      - label_studio/tasks/tests/test_result_utils.py
+      - label_studio/core/tests/test_no_pii_in_logs.py
+  editor:
+    build:
+      context: .
+      target: audit-editor
+    working_dir: /label-studio/web
+    environment:
+      NODE_ENV: development
+    entrypoint: ["node", "scripts/run-unit-tests.mjs"]
+    command:
+      - --config=./bunfig.toml
+      - libs/editor/src/regions/__tests__/PolygonPoint.test.jsx
+      - libs/editor/src/regions/__tests__/PolygonRegion.test.jsx
+      - libs/editor/src/tags/control/__tests__/Polygon.test.js

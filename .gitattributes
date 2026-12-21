@@ -1,3 +1,5 @@
 # Ensure shell script uses LF.
 Dockerfile  eol=lf
 *.sh        eol=lf
+scripts/visionlab.cmd text eol=crlf
+scripts/audit-local.cmd text eol=crlf

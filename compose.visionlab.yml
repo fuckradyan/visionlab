@@ -1,0 +1,16 @@
+services:
+  app:
+    environment:
+      VISIONLAB_CLASSROOM: '1'
+    volumes:
+      - experiments:/vision-jobs
+  trainer:
+    build: ./label_studio/visionlab
+    network_mode: none
+    restart: unless-stopped
+    mem_limit: 2g
+    cpus: 2
+    volumes:
+      - experiments:/vision-jobs
+volumes:
+  experiments:

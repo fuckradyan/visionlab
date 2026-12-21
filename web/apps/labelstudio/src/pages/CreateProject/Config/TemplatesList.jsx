@@ -2,7 +2,6 @@ import React from "react";
 import { useAPI } from "../../../providers/ApiProvider";
 import { cn } from "../../../utils/bem";
 import "./Config.prefix.css";
-import { IconInfo } from "@humansignal/icons";
 import { Button, EnterpriseBadge, Spinner } from "@humansignal/ui";
 
 const listClass = cn("templates-list");
@@ -67,8 +66,17 @@ export const TemplatesList = ({ selectedGroup, selectedRecipe, onCustomTemplate,
       if (!res) return;
       const { templates, groups } = res;
 
-      setTemplates(templates);
-      setGroups(groups);
+      const group = "Компьютерное зрение";
+      const names = new Map([
+        ["Image Classification", "Классификация изображений"],
+        ["Object Detection with Bounding Boxes", "Детекция объектов рамками"],
+        ["Semantic Segmentation with Polygons", "Сегментация полигонами"],
+        ["Semantic Segmentation with Masks", "Сегментация масками"],
+      ]);
+      const vision = templates.filter((item) => names.has(item.title))
+        .map((item) => ({ ...item, group, title: names.get(item.title) }));
+      setTemplates([...vision, ...templates]);
+      setGroups(vision.length ? [group, ...groups] : groups);
     };
     fetchData();
   }, []);
@@ -103,9 +111,9 @@ export const TemplatesList = ({ selectedGroup, selectedRecipe, onCustomTemplate,
           size="small"
           onClick={onCustomTemplate}
           className="w-full"
-          aria-label="Create custom template"
+          aria-label="Создать свой шаблон"
         >
-          Custom template
+          Свой шаблон
         </Button>
       </aside>
       <main>
@@ -121,16 +129,6 @@ export const TemplatesList = ({ selectedGroup, selectedRecipe, onCustomTemplate,
           isEdition={isEdition}
         />
       </main>
-      <footer className="flex items-center justify-center gap-tighter">
-        <IconInfo className={listClass.elem("info-icon").toClassName()} width="20" height="20" />
-        <span>
-          See the documentation to{" "}
-          <a href="https://labelstud.io/guide" target="_blank" rel="noreferrer">
-            contribute a template
-          </a>
-          .
-        </span>
-      </footer>
     </div>
   );
 };

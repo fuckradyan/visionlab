@@ -23,6 +23,7 @@ import { IconContext } from "@humansignal/icons";
 import { JotaiProvider, JotaiStore } from "../utils/jotai-store";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "@humansignal/core/lib/utils/query-client";
+import { Classroom } from "../pages/Home/Classroom";
 import { RootPage } from "./RootPage";
 import { ff } from "@humansignal/core";
 import "@humansignal/ui/src/tailwind.css";
@@ -95,4 +96,16 @@ const App = ({ content }) => {
 const root = document.querySelector(".app-wrapper");
 const content = document.querySelector("#main-content");
 
-render(<App content={content.innerHTML} />, root);
+const school = APP_SETTINGS.schoolRole && (APP_SETTINGS.schoolRole !== "admin" ||
+  new URLSearchParams(location.search).get("school") === "1");
+if (school) {
+  render(
+    <ErrorBoundary>
+      <Router history={browserHistory}>
+        <QueryClientProvider client={queryClient}><Classroom /></QueryClientProvider>
+      </Router>
+    </ErrorBoundary>, root,
+  );
+} else {
+  render(<App content={content.innerHTML} />, root);
+}

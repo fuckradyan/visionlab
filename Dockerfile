@@ -194,6 +194,18 @@ RUN printf '%s\n' \
         /rootfs/etc/systemd /rootfs/usr/lib/systemd /rootfs/etc/machine-id \
         /rootfs/usr/lib64/security/pam_cap.so
 
+# Isolated test targets. Keep the production image as the default final stage.
+FROM venv-builder AS audit-backend
+COPY --from=rootfs /rootfs/usr/share/zoneinfo/ /usr/share/zoneinfo/
+RUN /label-studio/.venv/bin/python -c "from zoneinfo import ZoneInfo; print(ZoneInfo('UTC'))"
+
+FROM node:22-bookworm-slim AS audit-editor
+WORKDIR /label-studio/web
+COPY web/package.json ./
+RUN npm install --global --no-audit --no-fund "$(node -p 'require("./package.json").packageManager')" && bun --version
+COPY --from=frontend-builder /label-studio/web/ ./
+RUN test -s bunfig.toml && test -s test/bun/preload.ts
+
 ################################### Stage: production
 FROM scratch AS production
 COPY --from=rootfs /rootfs /
@@ -225,6 +237,16 @@ COPY --chown=1001:0 LICENSE LICENSE
 COPY --chown=1001:0 licenses licenses
 COPY --chown=1001:0 deploy deploy
 
+# Git on Windows can check out symlinks as files containing the relative target.
+RUN set -eu; cd deploy/docker-entrypoint.d; \
+    for script in app/*.sh app-init/*.sh app-docker/*.sh nginx/*.sh; do \
+        target="../common/${script##*/}"; \
+        if [ ! -L "$script" ] && [ "$(cat "$script")" = "$target" ]; then \
+            ln -sf "$target" "$script"; \
+        fi; \
+        test -x "$script"; \
+    done
+
 # venv and app code (large layer), then frontend
 COPY --chown=1001:0 --from=venv-builder     /label-studio          $LS_DIR
 COPY --chown=1001:0 --from=frontend-builder /label-studio/web/dist $LS_DIR/web/dist
@@ -242,6 +264,7 @@ ENV COMMIT_VERSION=${COMMIT_VERSION} \
     COMMIT_SHA=${COMMIT_SHA}
 RUN echo "info = {'message': '${COMMIT_MESSAGE}', 'commit': '${COMMIT_SHA}', 'date': '${COMMIT_DATE}', 'branch': '${COMMIT_BRANCH}', 'version': '${COMMIT_VERSION}'}" > $LS_DIR/label_studio/core/version_.py
 
+RUN mkdir -p /vision-jobs && chown 1001:0 /vision-jobs
 USER 1001
 
 EXPOSE 8080

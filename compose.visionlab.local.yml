@@ -1,0 +1,27 @@
+name: ai-lab
+
+services:
+  app:
+    image: ai-lab/label-studio:baseline
+    pull_policy: build
+    build:
+      context: .
+      args:
+        COMMIT_SHA: "${VISIONLAB_REVISION:-N/A}"
+    volumes:
+      - lab-data:/label-studio/data
+  nginx:
+    image: ai-lab/label-studio:baseline
+    pull_policy: never
+    build: !reset null
+    ports: !override
+      - "127.0.0.1:8080:8085"
+    volumes:
+      - lab-data:/label-studio/data
+  db:
+    volumes:
+      - lab-postgres:/var/lib/postgresql/data
+
+volumes:
+  lab-data:
+  lab-postgres:

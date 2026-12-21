@@ -1,0 +1,51 @@
+{% load static i18n %}
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VisionLab</title>
+  <link rel="icon" href="{% static 'images/visionlab.svg' %}">
+  <link rel="stylesheet" href="{% static 'css/visionlab.css' %}">
+</head>
+<body class="vl-auth">
+  <main>
+    <div class="vl-cover">
+      <span class="vl-brand">VisionLab</span>
+      <p>Учебная лаборатория компьютерного зрения</p>
+      <div class="vl-sample" aria-hidden="true"><i>Квадрат</i><i>Круг</i></div>
+    </div>
+    <section>
+      {% block panel %}
+      {% language 'ru' %}
+      <h1>{% if user_form %}Регистрация{% else %}Вход в лабораторию{% endif %}</h1>
+      <form method="post" id="{% if user_form %}signup{% else %}login{% endif %}-form">
+        {% csrf_token %}
+        <label for="email">{% if settings.USE_USERNAME_FOR_LOGIN and not user_form %}Логин{% else %}Электронная почта{% endif %}</label>
+        <input id="email" name="email" autocomplete="username" required
+          type="{% if settings.USE_USERNAME_FOR_LOGIN and not user_form %}text{% else %}email{% endif %}"
+          value="{% if user_form %}{{ user_form.data.email }}{% else %}{{ form.data.email }}{% endif %}">
+        <label for="password">Пароль</label>
+        <input type="password" id="password" name="password" required autocomplete="{% if user_form %}new{% else %}current{% endif %}-password">
+        {% if form.errors %}<div role="alert">Не удалось войти. Проверьте логин и пароль.</div>{% endif %}
+        {% if user_form.errors or organization_form.errors %}
+          <div role="alert">
+            {% for errors in user_form.errors.values %}{% for error in errors %}
+              <div>{% if error == 'User with this email already exists' %}Эта почта уже зарегистрирована.{% elif error == 'Email is too long' %}Слишком длинный адрес почты.{% else %}{{ error }}{% endif %}</div>
+            {% endfor %}{% endfor %}
+            {{ organization_form.errors }}
+          </div>
+        {% endif %}
+        {% if not user_form %}<label><input type="checkbox" name="persist_session" id="persist_session" checked> Запомнить меня</label>{% endif %}
+        <button type="submit">{% if user_form %}Создать аккаунт{% else %}Войти{% endif %}</button>
+      </form>
+      {% if user_form %}
+      <p>Если лаборатория уже создана, вы войдёте как ученик. Чтобы получить задание, сообщите преподавателю почту, указанную при регистрации. Роль преподавателя назначает администратор.</p>
+      <a href="{% url 'user-login' %}?next={{ next }}">Уже есть аккаунт? Войти</a>
+      {% elif not settings.DISABLE_SIGNUP_WITHOUT_LINK %}<a href="{% url 'user-signup' %}?next={{ next }}">Создать аккаунт</a>{% endif %}
+      {% endlanguage %}
+      {% endblock %}
+    </section>
+  </main>
+</body>
+</html>

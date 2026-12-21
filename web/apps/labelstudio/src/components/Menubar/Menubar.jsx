@@ -1,30 +1,24 @@
 import { createContext, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { StaticContent } from "../../app/StaticContent/StaticContent";
 import {
-  IconBook,
   LsProjectIcon,
   LsHomeIcon,
   IconHotkeys,
   LsPeopleIcon,
   IconPersonInCircle,
   IconPin,
-  IconTerminal,
   LsLogOutIcon,
-  IconGithub,
-  IconSlack,
 } from "@humansignal/icons";
-import { LSLogo } from "../../assets/images";
 import { Button, Avatar, ThemeToggle } from "@humansignal/ui";
-import { useConfig } from "../../providers/ConfigProvider";
 import { useContextComponent, useFixedLocation } from "../../providers/RoutesProvider";
 import { useAuth } from "@humansignal/core/providers/AuthProvider";
 import { cn } from "../../utils/bem";
-import { absoluteURL, isDefined } from "../../utils/helpers";
+import { absoluteURL } from "../../utils/helpers";
 import { Breadcrumbs } from "../Breadcrumbs/Breadcrumbs";
 import { Dropdown } from "@humansignal/ui";
 import { Hamburger } from "../Hamburger/Hamburger";
 import { Menu } from "../Menu/Menu";
-import { VersionNotifier, VersionProvider } from "../VersionNotifier/VersionNotifier";
+import { VersionProvider } from "../VersionNotifier/VersionNotifier";
 import "./Menubar.prefix.css";
 import "./MenuContent.prefix.css";
 import "./MenuSidebar.prefix.css";
@@ -68,7 +62,6 @@ export const Menubar = ({ enabled, defaultOpened, defaultPinned, children, onSid
   const { user, isLoading } = useAuth();
   const location = useFixedLocation();
 
-  const _config = useConfig();
   const [sidebarOpened, setSidebarOpened] = useState(defaultOpened ?? false);
   const [sidebarPinned, setSidebarPinned] = useState(defaultPinned ?? false);
   const [accountMenuOpened, setAccountMenuOpened] = useState(false);
@@ -83,7 +76,6 @@ export const Menubar = ({ enabled, defaultOpened, defaultPinned, children, onSid
   const sidebarClass = cn("sidebar");
   const contentClass = cn("content-wrapper");
   const contextItem = menubarClass.elem("context-item");
-  const showNewsletterDot = !isDefined(user?.allow_newsletters);
 
   const sidebarPin = useCallback(
     (e) => {
@@ -149,7 +141,7 @@ export const Menubar = ({ enabled, defaultOpened, defaultPinned, children, onSid
         <div className={menubarClass}>
           <Dropdown.Trigger dropdown={menuDropdownRef} closeOnClickOutside={!sidebarPinned}>
             <div className={`${menubarClass.elem("trigger")} main-menu-trigger`}>
-              <LSLogo className={`${menubarClass.elem("logo")}`} alt="Label Studio Logo" />
+              <span className="vl-brand">VisionLab</span>
               <Hamburger opened={sidebarOpened} />
             </div>
           </Dropdown.Trigger>
@@ -164,7 +156,7 @@ export const Menubar = ({ enabled, defaultOpened, defaultPinned, children, onSid
               <Button
                 variant="neutral"
                 look="outlined"
-                tooltip="Keyboard Shortcuts"
+                tooltip="Горячие клавиши"
                 data-testid="hotkeys-button"
                 size="small"
                 onClick={() => setHotkeyHelpOpen(true)}
@@ -188,13 +180,13 @@ export const Menubar = ({ enabled, defaultOpened, defaultPinned, children, onSid
               <Menu>
                 <Menu.Item
                   icon={<IconPersonInCircle />}
-                  label="Account &amp; Settings"
+                  label="Настройки аккаунта"
                   href={pages.AccountSettingsPage.path}
                 />
                 {/* <Menu.Item label="Dark Mode"/> */}
                 <Menu.Item
                   icon={<LsLogOutIcon aria-hidden />}
-                  label="Log Out"
+                  label="Выйти"
                   href={absoluteURL("/logout")}
                   data-external
                   onClick={(e) => {
@@ -206,18 +198,6 @@ export const Menubar = ({ enabled, defaultOpened, defaultPinned, children, onSid
                     }
                   }}
                 />
-                {showNewsletterDot && (
-                  <>
-                    <Menu.Divider />
-                    <Menu.Item
-                      className={cn("newsletter-menu-item").toClassName()}
-                      href={pages.AccountSettingsPage.path}
-                    >
-                      <span>Please check new notification settings in the Account & Settings page</span>
-                      <span className={cn("newsletter-menu-badge").toClassName()} />
-                    </Menu.Item>
-                  </>
-                )}
               </Menu>
             }
           >
@@ -226,7 +206,7 @@ export const Menubar = ({ enabled, defaultOpened, defaultPinned, children, onSid
                 type="button"
                 variant="neutral"
                 look="ghost"
-                aria-label={`${accountMenuOpened ? "Close" : "Open"} account menu`}
+                aria-label={`${accountMenuOpened ? "Закрыть" : "Открыть"} меню аккаунта`}
                 aria-haspopup="menu"
                 aria-expanded={accountMenuOpened}
               >
@@ -234,7 +214,6 @@ export const Menubar = ({ enabled, defaultOpened, defaultPinned, children, onSid
                   size="large"
                   user={user}
                   isInProgress={isLoading}
-                  indicator={showNewsletterDot && { variant: "primary", label: "Newsletter sign-up" }}
                 />
               </Button>
             </div>
@@ -254,37 +233,12 @@ export const Menubar = ({ enabled, defaultOpened, defaultPinned, children, onSid
               style={{ width: 240 }}
             >
               <Menu>
-                <Menu.Item label="Home" to="/" icon={<LsHomeIcon />} data-external exact />
-                <Menu.Item label="Projects" to="/projects" icon={<LsProjectIcon />} data-external exact />
-                <Menu.Item label="Organization" to="/organization" icon={<LsPeopleIcon />} data-external exact />
+                <Menu.Item label="Главная" to="/" icon={<LsHomeIcon />} data-external exact />
+                <Menu.Item label="Проекты" to="/projects" icon={<LsProjectIcon />} data-external exact />
+                <Menu.Item label="Организация" to="/organization" icon={<LsPeopleIcon />} data-external exact />
 
                 <Menu.Spacer />
 
-                <VersionNotifier showNewVersion />
-
-                <Menu.Item
-                  label="API"
-                  href="https://api.labelstud.io/api-reference/introduction/getting-started"
-                  icon={<IconTerminal />}
-                  target="_blank"
-                />
-                <Menu.Item label="Docs" href="https://labelstud.io/guide" icon={<IconBook />} target="_blank" />
-                <Menu.Item
-                  label="GitHub"
-                  href="https://github.com/HumanSignal/label-studio"
-                  icon={<IconGithub />}
-                  target="_blank"
-                  rel="noreferrer"
-                />
-                <Menu.Item
-                  label="Slack Community"
-                  href="https://slack.labelstud.io/?source=product-menu"
-                  icon={<IconSlack />}
-                  target="_blank"
-                  rel="noreferrer"
-                />
-
-                <VersionNotifier showCurrentVersion />
 
                 <Menu.Divider />
 
@@ -294,7 +248,7 @@ export const Menubar = ({ enabled, defaultOpened, defaultPinned, children, onSid
                   onClick={sidebarPin}
                   active={sidebarPinned}
                 >
-                  {sidebarPinned ? "Unpin menu" : "Pin menu"}
+                  {sidebarPinned ? "Открепить меню" : "Закрепить меню"}
                 </Menu.Item>
               </Menu>
             </Dropdown>

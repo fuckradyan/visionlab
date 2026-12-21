@@ -253,6 +253,7 @@ INSTALLED_APPS = [
     'data_import',
     'data_export',
     'projects',
+    'visionlab',
     'tasks',
     'data_manager',
     'io_storages',
@@ -283,6 +284,7 @@ MIDDLEWARE = [
     'core.middleware.DatabaseIsLockedRetryMiddleware',
     'core.current_request.ThreadLocalMiddleware',
     'jwt_auth.middleware.JWTAuthenticationMiddleware',
+    'visionlab.policy.ClassroomMiddleware',
 ]
 
 # Extension points for downstream apps (e.g. enterprise features) to contribute extra noindex URL

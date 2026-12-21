@@ -1,8 +1,5 @@
 import { z } from "zod";
 import { type AppForm, Form, FormInput, FormMessage, FormTextArea, useAppForm } from "@humansignal/app-common/forms";
-import { HeidiTips } from "../../components/HeidiTips/HeidiTips";
-import { WorkspacePlaceholder } from "../../components/WorkspacePlaceholder/WorkspacePlaceholder";
-import { FF_LSDV_E_297, isFF } from "../../utils/feature-flags";
 import { cn } from "../../utils/bem";
 
 const schema = z.object({
@@ -36,23 +33,17 @@ export const ProjectName = ({ form, onSaveName, show = true }: ProjectNameProps)
   !show ? null : (
     <Form form={form} className={cn("project-name").toClassName()}>
       <div onBlur={onSaveName}>
-        <FormInput form={form} name="title" id="project_name" label="Project Name" className="project-title" />
+        <FormInput form={form} name="title" id="project_name" label="Название проекта" className="project-title" />
       </div>
       <FormTextArea
         form={form}
         name="description"
         id="project_description"
-        label="Description"
-        placeholder="Optional description of your project"
+        label="Описание"
+        placeholder="О чём проект и что нужно разметить"
         rows={4}
         className="project-description"
       />
-      {isFF(FF_LSDV_E_297) && (
-        <>
-          <WorkspacePlaceholder experiment="project_creation_dropdown" />
-          <HeidiTips collection="projectCreation" />
-        </>
-      )}
       <FormMessage />
     </Form>
   );

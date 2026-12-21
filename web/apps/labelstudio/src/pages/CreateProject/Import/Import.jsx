@@ -212,7 +212,7 @@ export const ImportPage = ({
     console.error(err);
     // @todo workaround for error about input size in a wrong html format
     if (typeof err === "string" && err.includes("RequestDataTooBig")) {
-      const message = "Imported file is too big";
+      const message = "Файл слишком большой";
       const extra = err.match(/"exception_value">(.*)<\/pre>/)?.[1];
 
       err = { message, extra };
@@ -361,14 +361,14 @@ export const ImportPage = ({
           onSubmit={onLoadURL}
         >
           <Input
-            placeholder="Dataset URL"
+            placeholder="Ссылка на данные"
             name="url"
             ref={urlRef}
-            aria-label="Dataset URL"
+            aria-label="Ссылка на данные"
             wrapperClassName={importClass.elem("url-input").toClassName()}
           />
-          <Button variant="primary" look="outlined" type="submit" aria-label="Add URL">
-            Add URL
+          <Button variant="primary" look="outlined" type="submit" aria-label="Добавить ссылку">
+            Добавить ссылку
           </Button>
         </form>
         <span>or</span>
@@ -378,9 +378,9 @@ export const ImportPage = ({
           type="button"
           onClick={() => document.getElementById("file-input").click()}
           leading={<LsImportIcon size={18} />}
-          aria-label="Upload file"
+          aria-label="Загрузить файл"
         >
-          Upload {files.uploaded.length ? "More " : ""}Files
+          {files.uploaded.length ? "Добавить ещё файлы" : "Загрузить файлы"}
         </Button>
         {ff.isActive(ff.FF_SAMPLE_DATASETS) && (
           <SampleDatasetSelect samples={samples} sample={sample} onSampleApplied={onSampleDatasetSelect} />
@@ -422,15 +422,15 @@ export const ImportPage = ({
                   <div className={`${dropzoneClass.elem("content")} w-full`}>
                     <FileArrowUpIcon size={64} className={dropzoneClass.elem("icon").toClassName()} />
                     <header>
-                      Drag & drop files here
+                      Перетащите файлы сюда
                       <br />
                       or click to browse
                     </header>
 
                     <dl>
-                      <dt>Images</dt>
+                      <dt>Изображения</dt>
                       <dd>{supportedExtensions.image.join(", ")}</dd>
-                      <dt>Audio</dt>
+                      <dt>Аудио</dt>
                       <dd>{supportedExtensions.audio.join(", ")}</dd>
                       <dt>
                         <div className="flex items-center gap-tighter">
@@ -455,9 +455,9 @@ export const ImportPage = ({
                       <dd>{supportedExtensions.video.join(", ")}</dd>
                       <dt>HTML / HyperText</dt>
                       <dd>{supportedExtensions.html.join(", ")}</dd>
-                      <dt>Text</dt>
+                      <dt>Текст</dt>
                       <dd>{supportedExtensions.text.join(", ")}</dd>
-                      <dt>Structured data</dt>
+                      <dt>Структурированные данные</dt>
                       <dd>{supportedExtensions.structuredData.join(", ")}</dd>
                       <dt>PDF</dt>
                       <dd>{supportedExtensions.pdf.join(", ")}</dd>

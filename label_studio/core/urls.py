@@ -32,7 +32,13 @@ from drf_spectacular.views import (
     SpectacularYAMLAPIView,
 )
 
+from visionlab.views import experiments
+from visionlab import school
+
 urlpatterns = [
+    path('visionlab/school/', school.school, name='school'),
+    path('visionlab/school/<int:project_id>/images/<int:task_id>/', school.image, name='school-image'),
+    path('visionlab/projects/<int:project_id>/experiments/', experiments, name='school-experiments'),
     re_path(r'^$', views.main, name='main'),
     re_path(r'^sw\.js$', views.static_file_with_host_resolver('js/sw.js', content_type='text/javascript')),
     re_path(

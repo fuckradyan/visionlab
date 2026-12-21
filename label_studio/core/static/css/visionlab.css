@@ -1,0 +1,82 @@
+.vl-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font: 700 20px/1 "Segoe UI", sans-serif;
+  letter-spacing: -.7px;
+}
+.vl-brand::before {
+  content: "";
+  background: url("../images/visionlab.svg") center/contain no-repeat;
+  width: 30px;
+  height: 30px;
+}
+.vl-auth {
+  margin: 0;
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  background: #f2f4fb;
+  color: #17213c;
+  font: 15px/1.5 "Segoe UI", sans-serif;
+}
+.vl-auth main {
+  width: min(900px, 94vw);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: white;
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: 0 18px 70px #17213c14;
+}
+.vl-cover, .vl-auth section { padding: clamp(24px, 4vw, 56px); }
+.vl-cover {
+  background: radial-gradient(ellipse at bottom right, #453d9c, #172041 80%);
+  color: white;
+}
+.vl-cover p { font-size: 28px; line-height: 1.22; font-weight: 600; }
+.vl-sample {
+  height: 215px;
+  position: relative;
+  background-image: radial-gradient(#ffffff36 1px, transparent 1px);
+  background-size: 15px 15px;
+}
+.vl-sample i {
+  position: absolute;
+  left: 7%;
+  top: 20%;
+  color: #ffb078;
+  font: 13px "Segoe UI", sans-serif;
+}
+.vl-sample i::after {
+  content: "";
+  display: block;
+  width: 92px;
+  height: 92px;
+  margin-top: 9px;
+  background: #ff935b;
+  outline: 1px solid currentColor;
+  outline-offset: 6px;
+}
+.vl-sample i + i { left: 56%; top: 36%; color: #9eeaff; }
+.vl-sample i + i::after {
+  background: radial-gradient(circle closest-side, #659fff 99%, transparent);
+}
+.vl-auth section { align-self: center; }
+.vl-auth h1 { font-size: 26px; margin: 0 0 22px; }
+.vl-auth form { display: grid; gap: 9px; margin-bottom: 20px; }
+.vl-auth form > input, .vl-auth button {
+  padding: 12px;
+  border: 1px solid #cbd1e1;
+  border-radius: 9px;
+  font: inherit;
+  min-width: 0;
+  margin-bottom: 6px;
+}
+.vl-auth button { background: #5045df; border: 0; color: white; cursor: pointer; margin-top: 12px; }
+.vl-auth a { color: #5045df; }
+.vl-auth [role=alert] { color: #af243b; }
+@media (max-width: 750px) {
+  .vl-auth main { grid-template-columns: 1fr; }
+  .vl-sample, .vl-cover p { display: none; }
+}
