@@ -1,5 +1,4 @@
 import json
-import time
 from pathlib import Path
 from xml.sax.saxutils import quoteattr
 
@@ -17,6 +16,7 @@ from projects.models import Project
 from tasks.models import Task
 from users.models import User
 
+from . import dispatch
 from .jobs import ROOT, choice, regions, validate
 from .models import DatasetImage, Answer, Cohort, Course, SchoolEvent, Teacher
 from .policy import courses, limits, role
@@ -53,8 +53,7 @@ def dashboard(user, level):
             data["groups"].append({"id": group.pk, "title": group.title,
                                    "students": list(group.students.values_list("pk", flat=True))})
     if level == "admin":
-        heartbeat = ROOT / "heartbeat"
-        data["online"] = heartbeat.exists() and time.time() - heartbeat.stat().st_mtime < 30
+        data["online"] = dispatch.online(ROOT)
         data["events"] = list(SchoolEvent.objects.filter(organization=org).order_by("-pk").values(
             "action", "actor__email", "details", "created")[:20])
     for course in courses(user, level).order_by("archived", "-pk"):
@@ -77,6 +76,8 @@ def dashboard(user, level):
                                          "done": counts.get(student.pk, 0), "runs": len(runs),
                                          "last": runs[0]["state"] if runs else None})
         data["projects"].append(item)
+    if level == "admin":
+        data["queue"] = dispatch.stats(ROOT, {str(p["id"]) for p in data["projects"]})
     return JsonResponse(data)
 
 

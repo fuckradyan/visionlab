@@ -11,6 +11,16 @@
   --muted: #596481;
   --line: #dfe4ee;
 }
+.vl :is(a, button, input, select, summary, textarea):focus-visible {
+  outline: 3px solid #252089;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px white;
+}
+.vl :is(input, select, button, .vl-button) { max-width: 100%; }
+.vl :is(button, code, .vl-line > *, .vl-score) { overflow-wrap: anywhere; }
+.vl .vl-coordinates summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+.vl .vl-coordinates { margin-block: 16px; }
+.vl .vl-coordinates form { margin-top: 8px; }
 .vl h1, .vl h2, .vl h3 { font-weight: 650; line-height: 1.25; margin: 0; overflow-wrap: anywhere; }
 .vl h1 { font-size: clamp(21px, 2vw, 29px); letter-spacing: -.6px; }
 .vl h2 { font-size: 24px; }
@@ -97,7 +107,7 @@
 .vl-frame > img { display: block; width: 100%; }
 .vl-frame .vl-layer { position: absolute; inset: 0; height: 100%; image-rendering: pixelated; }
 .vl-frame .vl-region { position: absolute; box-sizing: border-box; border: 2px solid #008367; display: flex; align-items: flex-start; }
-.vl-frame .vl-region b { background: #008367; color: white; padding: 1px 4px; font-size: 11px; }
+.vl-frame .vl-region b { background: #00684f; color: white; padding: 1px 4px; font-size: 11px; }
 .vl-frame .vl-region.predicted { border: 2px dashed #5545cc; }
 .vl-frame .predicted b { background: #5545cc; }
 .vl-examples i { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 3px; }

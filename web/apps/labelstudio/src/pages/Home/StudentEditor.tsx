@@ -53,7 +53,7 @@ export function StudentEditor({ course, save, learner }: { course: Course; save:
   if (taskId !== undefined && index < 0) return <p>Преподаватель исключил это изображение. Ответ не перенесён на другой файл.{" "}
     <button onClick={() => move(0)}>Открыть текущий набор</button></p>;
   if (!task) return <p>Преподаватель ещё не добавил изображения.</p>;
-  if (!query.data) return <p>{query.isError ? "Не удалось получить разметку." : "Загрузка…"}</p>;
+  if (!query.data) return <p role={query.isError ? "alert" : "status"}>{query.isError ? "Не удалось получить разметку." : "Загрузка…"}</p>;
 
   function move(next: number) {
     if (dirty && !window.confirm("Перейти без сохранения разметки?")) return;
@@ -96,6 +96,11 @@ export function StudentEditor({ course, save, learner }: { course: Course; save:
     const rect = event.currentTarget.getBoundingClientRect();
     const clamp = (n: number) => Math.min(100, Math.max(0, n));
     const point: Point = [clamp(100*(event.clientX-rect.left)/rect.width), clamp(100*(event.clientY-rect.top)/rect.height)];
+    place(point);
+  }
+
+  function place(point: Point) {
+    setTaskId(task);
     if (course.kind === 1 && points.length) {
       const [x, y] = points[0];
       if (x !== point[0] && y !== point[1]) add({ x: Math.min(x,point[0]), y: Math.min(y,point[1]),
@@ -130,6 +135,27 @@ export function StudentEditor({ course, save, learner }: { course: Course; save:
     {!learner && selected < 0 && course.kind !== 0 && <select aria-label="Класс области" value={label} onChange={(e) => setLabel(e.target.value)}>
       {course.labels.map(name => <option key={name}>{name}</option>)}
     </select>}
+    {!learner && course.kind !== 0 && <details className="vl-coordinates" key={task + ":" + selected}>
+      <summary>Координаты с клавиатуры</summary>
+      <p>Укажите X слева и Y сверху в процентах от размера изображения, от 0 до 100.</p>
+      {(selected < 0 ? [[50, 50]] : anchors(items[selected].value)).map(([x, y], i) =>
+        <form className="vl-line" key={i} onSubmit={e => {
+          e.preventDefault();
+          if (busy) return;
+          const values = new FormData(e.currentTarget);
+          const point: Point = [Number(values.get("x")), Number(values.get("y"))];
+          if (selected < 0) place(point);
+          else {
+            const value = reshape(items[selected].value, i, point[0] - x, point[1] - y);
+            setEdits(items.map((item, n) => n === selected ? { ...item, value } : item));
+          }
+        }}>
+          <label>X · точка {i+1}<input key={x} name="x" type="number" min="0" max="100" step="any" required defaultValue={x} /></label>
+          <label>Y · точка {i+1}<input key={y} name="y" type="number" min="0" max="100" step="any" required defaultValue={y} /></label>
+          <button type="submit" disabled={busy}>{selected < 0 ? "Добавить точку" : "Применить точку " + (i+1)}</button>
+        </form>)}
+      <p role="status">{selected < 0 ? "Поставлено точек — " + points.length : "Редактирование области " + (selected+1)}</p>
+    </details>}
     <div className="school-picture" onClick={mark} style={{ touchAction: selected >= 0 ? "none" : "auto" }}>
       <img key={task} src={"/visionlab/school/" + course.id + "/images/" + task + "/"} alt={"Задание " + (index+1)} draggable={false} />
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" onPointerMove={adjust}
@@ -151,7 +177,7 @@ export function StudentEditor({ course, save, learner }: { course: Course; save:
       </svg>
     </div>
     {!learner && !course.kind && <div className="vl-line">{course.labels.map(name =>
-      <button key={name} disabled={busy} className={items[0]?.value.choices[0] === name ? "vl-primary" : ""}
+      <button key={name} disabled={busy} aria-pressed={items[0]?.value.choices[0] === name} className={items[0]?.value.choices[0] === name ? "vl-primary" : ""}
         onClick={() => { setTaskId(task); setEdits([{ type: tag, value: { choices: [name] } }]); setMessage(""); }}>{name}</button>)}</div>}
     {items.map((item, i) => <div key={i} className="vl-line school-row">
       <span>{i+1}. {item.value[tag][0]}</span>
@@ -161,7 +187,7 @@ export function StudentEditor({ course, save, learner }: { course: Course; save:
           {course.labels.map(name => <option key={name}>{name}</option>)}
         </select> :
         <button disabled={busy || !!points.length} onClick={() => { setTaskId(task); select(i); }}>Изменить область {i+1}</button>)}
-      {!learner && <button disabled={busy} onClick={() => { setTaskId(task); select(-1); setEdits(items.filter((_, n) => n !== i)); }}>Убрать</button>}
+      {!learner && <button aria-label={"Убрать " + item.value[tag][0] + " · " + (i+1)} disabled={busy} onClick={() => { setTaskId(task); select(-1); setEdits(items.filter((_, n) => n !== i)); }}>Убрать</button>}
     </div>)}
     {learner ? <p>{items.length ? "Просмотр ответа" : "Ответа пока нет"}</p> :
       <div className="vl-line">

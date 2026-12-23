@@ -1,10 +1,13 @@
 import os
+import time
+from uuid import uuid4
 
 from django.core.exceptions import PermissionDenied
 from django.db.models import Q
 from django.http import JsonResponse
 from organizations.models import OrganizationMember
 
+from .jobs import event
 from .models import Course, Teacher
 
 
@@ -45,13 +48,33 @@ class ClassroomMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
-        return self.get_response(request)
+        if not request.path_info.startswith("/visionlab/"):
+            return self.get_response(request)
+        request.visionlab_id = uuid4().hex
+        start = time.monotonic()
+        # The downstream organization middleware reads PostgreSQL even for anonymous users.
+        if request.path_info == "/visionlab/ready/":
+            from .views import readiness
+            response = readiness(request)
+            route = "visionlab-ready"
+        else:
+            response = self.get_response(request)
+            route = getattr(request.resolver_match, "url_name", None)
+        response["X-Request-ID"] = request.visionlab_id
+        code = response.status_code
+        run = response.get("X-VisionLab-Run")
+        event("api", "http", request.visionlab_id,
+              "ERROR" if code >= 500 else "WARNING" if code >= 400 else "INFO",
+              route=route, method=request.method,
+              status=code, duration_ms=round((time.monotonic() - start) * 1000, 2),
+              experiment_id=run, job_id=run)
+        return response
 
     def process_view(self, request, view, args, kwargs):
         if os.getenv("VISIONLAB_CLASSROOM", "1") == "0":
             return None
         name = request.resolver_match.url_name
-        if name in {"user-login", "user-signup", "logout", "health", "static", "react-app",
+        if name in {"user-login", "user-signup", "logout", "health", "visionlab-ready", "static", "react-app",
                     "sw.js", "sw-fallback.js", "favicon"}:
             return None
         if request.headers.get("Authorization"):

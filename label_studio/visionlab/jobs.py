@@ -21,6 +21,12 @@ def dataset_report(rows, splits, task):
     return {"version": hashlib.sha256(payload.encode()).hexdigest(), "seed": SEED, "counts": counts}
 
 
+def event(component, name, request_id, level="INFO", **fields):
+    """Emit only operational fields. Never include request data or exception messages."""
+    print(json.dumps(dict(timestamp=time.time(), level=level, component=component,
+                          event=name, request_id=request_id, **fields), allow_nan=False), flush=True)
+
+
 def transition(status, state):
     status["state"] = state
     status.setdefault("events", []).append({"state": state, "at": int(time.time())})
@@ -34,6 +40,28 @@ def write(path, value):
 
 def read(path):
     return json.loads(path.read_text(encoding="utf8"))
+
+
+def artifact_info(stream):
+    stream.seek(0)
+    digest = hashlib.sha256()
+    for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+        digest.update(chunk)
+    size = stream.tell()
+    stream.seek(0)
+    return {"size": size, "sha256": digest.hexdigest()}
+
+
+def open_model(folder, status):
+    stream = (folder / "model.pt").open("rb")
+    try:
+        # Legacy runs predate artifact metadata.
+        if "artifact" in status and artifact_info(stream) != status["artifact"]:
+            raise ValueError("Файл весов повреждён. Повторите обучение.")
+        return stream
+    except Exception:
+        stream.close()
+        raise
 
 
 def validate(data):

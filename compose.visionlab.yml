@@ -1,11 +1,25 @@
+x-queue: &queue
+  VISIONLAB_GLOBAL_LIMIT: "${VISIONLAB_GLOBAL_LIMIT:-1}"
+  VISIONLAB_PROJECT_LIMIT: "${VISIONLAB_PROJECT_LIMIT:-1}"
+  VISIONLAB_USER_LIMIT: "${VISIONLAB_USER_LIMIT:-1}"
+  VISIONLAB_ATTEMPTS_LIMIT: "${VISIONLAB_ATTEMPTS_LIMIT:-2}"
+
 services:
   app:
     environment:
+      <<: *queue
       VISIONLAB_CLASSROOM: '1'
     volumes:
       - experiments:/vision-jobs
   trainer:
     build: ./label_studio/visionlab
+    environment: *queue
+    healthcheck:
+      test: ["CMD", "python", "-c", "import dispatch,sys,pathlib; sys.exit(not dispatch.online(pathlib.Path('/tmp')))"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     network_mode: none
     restart: unless-stopped
     mem_limit: 2g

@@ -26,14 +26,20 @@ type Run = {
   error?: string;
   sizes?: { train: number; validation: number; test: number };
   classes?: string[];
-  metrics: { epoch: number; loss: number; accuracy: number; secondary?: number | null }[];
+  metrics: { epoch: number; loss: number; trainLoss?: number; accuracy: number; secondary?: number | null }[];
   metricVersion?: string;
+  artifact?: { size: number; sha256: string };
+  torchVersion?: string;
+  trainerSha256?: string;
+  training?: { optimizer: string; lr: number; batchSize: number; seed: number };
   secondary?: number | null;
   examples?: boolean;
   best?: number;
   testAccuracy?: number;
   testLoss?: number;
   offline?: boolean;
+  attempt?: number;
+  maxAttempts?: number;
   warnings?: string[];
   events?: { state: keyof typeof states | "interrupted"; at: number }[];
   dataset?: { version: string; seed: number; counts: Record<string, { train: number; validation: number; test: number }> };
@@ -119,10 +125,10 @@ function Compare({ run, runs }: { run: Run; runs: Run[] }) {
   </section>;
 }
 
-function Chart({ values, metric }: { values: number[]; metric?: string }) {
+function Chart({ values, metric, label }: { values: number[]; metric?: string; label?: string }) {
   const accuracy = Boolean(metric);
   const max = accuracy ? 1 : Math.max(0.001, ...values);
-  const title = metric ?? "Loss";
+  const title = label ?? metric ?? "Loss";
   const format = (n: number) => accuracy ? percent(n) : n.toFixed(3);
   const points = values.map((n, i) => [8 + (i * 280) / Math.max(1, values.length - 1), 93 - n / max * 84]);
   return (
@@ -221,8 +227,10 @@ export function Experiments({ project, draft, results, course, learner, save }: 
         </select>
       </label>}
       {run && <article>
-        <h3>{states[run.state]} · {run.metrics.length} из {run.config.epochs} эпох</h3>
-        {run.offline && <p role="alert">Сервис обучения не отвечает более 30 секунд. Задание сохранено. После перезапуска сервиса обучение начнётся заново.</p>}
+        <h3 aria-live="polite">{states[run.state]} · {run.metrics.length} из {run.config.epochs} эпох</h3>
+        <p>Код запуска · <code>{run.id}</code>
+          {run.maxAttempts && <> · Попытки — {run.attempt ?? 0} из {run.maxAttempts}</>}</p>
+        {run.offline && <p role="alert">Сервис обучения не отвечает более 30 секунд. Задание сохранено. После восстановления сервиса повтор возможен в пределах лимита попыток.</p>}
         {run.events?.length ? <details className="vl-report"><summary>История статусов</summary>
           <ol>{run.events.map((event, i) => <li key={i}>{date(event.at)} · {event.state === "interrupted" ? "Запуск прерван" : states[event.state]}</li>)}</ol>
         </details> : null}
@@ -233,13 +241,24 @@ export function Experiments({ project, draft, results, course, learner, save }: 
         {active(run) && <progress aria-label="Обучение" value={run.metrics.length} max={run.config.epochs} />}
         {results && <Dataset run={run} />}
         {run.metrics.length > 0 && <>
-          <strong>Метрики на валидации</strong>
+          <strong>Метрики по эпохам</strong>
           <div className="vl-charts">
-            <Chart values={run.metrics.map((m) => m.loss)} />
+            {run.metrics.every(m => m.trainLoss != null) &&
+              <Chart values={run.metrics.map(m => m.trainLoss!)} label="Loss · обучение" />}
+            <Chart values={run.metrics.map((m) => m.loss)} label="Loss · валидация" />
             <Chart values={run.metrics.map((m) => m.accuracy)} metric={metric(run)} />
             {run.metrics.every(m => m.secondary != null) &&
               <Chart values={run.metrics.map(m => m.secondary ?? 0)} metric={secondaryName(run)} />}
           </div>
+          <details className="vl-report"><summary>Значения по эпохам</summary>
+            <table><thead><tr><th>Эпоха</th><th>Loss обучения</th><th>Loss валидации</th>
+              <th>{metric(run)} · валидация</th>{run.metrics.some(m => m.secondary != null) && <th>{secondaryName(run)}</th>}</tr></thead>
+              <tbody>{run.metrics.map(m => <tr key={m.epoch}><th scope="row">{m.epoch}</th>
+                <td>{m.trainLoss?.toFixed(4) ?? "—"}</td><td>{m.loss.toFixed(4)}</td><td>{percent(m.accuracy)}</td>
+                {run.metrics.some(row => row.secondary != null) && <td>{m.secondary == null ? "—" : percent(m.secondary)}</td>}
+              </tr>)}</tbody>
+            </table>
+          </details>
         </>}
         {run.state === "done" && run.testAccuracy != null && <>
           <p>Лучшая эпоха — {run.best}. На тесте {metric(run)} {percent(run.testAccuracy)}, Loss {run.testLoss?.toFixed(3)}.</p>
@@ -248,6 +267,15 @@ export function Experiments({ project, draft, results, course, learner, save }: 
             : "IoU и Dice показывают совпадение масок модели с эталоном. Фон исключён из среднего."}</p>}
           {results && run.examples && <TestExamples key={run.id} url={url + "?examples=" + run.id + (learner ? "&learner=" + learner : "")} />}
           {results && <Compare key={run.id} run={run} runs={runs} />}
+          {results && run.artifact && <details className="vl-report">
+            <summary>Параметры обучения и файл модели</summary>
+            {run.training && <p>PyTorch {run.torchVersion} · {run.training.optimizer} · Шаг обучения {run.training.lr}
+              {" "}· Размер пакета {run.training.batchSize} · Seed {run.training.seed}</p>}
+            <p>Размер файла — {run.artifact.size.toLocaleString("ru-RU")} байт</p>
+            <p>SHA-256 весов<br /><code style={{ overflowWrap: "anywhere" }}>{run.artifact.sha256}</code></p>
+            {run.trainerSha256 && <p>SHA-256 кода обучения<br />
+              <code style={{ overflowWrap: "anywhere" }}>{run.trainerSha256}</code></p>}
+          </details>}
           <a className="vl-button" href={url + "?download=" + run.id + (learner ? "&learner=" + learner : "")} download>Скачать веса модели (.pt)</a>
           {results && !learner && <Prediction key={run.id} task={run.config.task} url={url + "?predict=" + run.id} />}
         </>}

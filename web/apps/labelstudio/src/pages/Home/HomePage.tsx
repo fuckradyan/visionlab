@@ -41,7 +41,7 @@ export const HomePage: Page = () => {
       <header className="vl-line">
         <h1>Учебная лаборатория компьютерного зрения</h1>
         {(window.APP_SETTINGS as { schoolRole?: string }).schoolRole === "admin" &&
-          <a className="vl-button" href="/?school=1">Учебные кабинеты</a>}
+          <a className="vl-button" data-external="true" href="/?school=1">Учебные кабинеты</a>}
         <button type="button" className="vl-primary" onClick={() => setCreating(true)}>+ Создать проект</button>
       </header>
       {list.isLoading ? <p>Загружаем проекты…</p> : list.isError || !list.data?.results ? (

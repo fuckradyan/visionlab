@@ -1,10 +1,13 @@
 import base64
 import io
 import hashlib
+import dispatch
+import logging
 import spatial
 import random
 import time
-import traceback
+import math
+from pathlib import Path
 from threading import Thread
 
 import numpy as np
@@ -12,7 +15,7 @@ import torch
 from PIL import Image, ImageDraw, ImageOps
 from torch import nn
 
-from jobs import split_rows, ROOT, SEED, check_counts, dataset_report, read, transition, validate, write
+from jobs import event, artifact_info, open_model, split_rows, ROOT, SEED, check_counts, dataset_report, read, validate, write
 
 torch.set_num_threads(2)
 
@@ -83,6 +86,10 @@ def train(folder, status):
     write(folder / "status.json", status)
     model = network(config, len(labels))
     optimizer = torch.optim.Adam(model.parameters(), lr=0.003)
+    status["training"] = {"optimizer": "Adam", "lr": optimizer.defaults["lr"], "batchSize": 16, "seed": SEED}
+    status["trainerSha256"] = hashlib.sha256(b"".join(
+        Path(__file__).with_name(name).read_bytes() for name in ("worker.py", "jobs.py", "spatial.py", "dispatch.py")
+    )).hexdigest()
     loss_fn = (lambda pred, truth: spatial.loss(pred, truth, task)) if task else nn.CrossEntropyLoss()
     best = (-1, float("-inf"))
     train_ids = torch.tensor(splits["train"])
@@ -101,45 +108,38 @@ def train(folder, status):
 
     for epoch in range(1, config["epochs"] + 1):
         model.train()
-        for ids in train_ids[torch.randperm(len(train_ids))].split(16):
+        total_loss = 0.0
+        for ids in train_ids[torch.randperm(len(train_ids))].split(status["training"]["batchSize"]):
             if (folder / "cancel").exists():
                 status["state"] = "cancelled"
                 return
             optimizer.zero_grad()
             loss = loss_fn(model(x[ids]), y[ids])
+            batch_loss = loss.detach().item()
+            if not math.isfinite(batch_loss):
+                raise ValueError("Ошибка обучения не является конечным числом.")
+            total_loss += batch_loss * len(ids)
             loss.backward()
             optimizer.step()
         loss, accuracy, secondary = evaluate(splits["validation"])
-        status["metrics"].append({"epoch": epoch, "loss": loss, "accuracy": accuracy, "secondary": secondary})
+        if not math.isfinite(loss):
+            raise ValueError("Ошибка валидации не является конечным числом.")
+        status["metrics"].append({"epoch": epoch, "loss": loss, "trainLoss": total_loss / len(train_ids),
+                                  "accuracy": accuracy, "secondary": secondary})
         if (accuracy, -loss) > best:
             best = (accuracy, -loss)
             status["best"] = epoch
             torch.save({"weights": model.state_dict(), "classes": labels, "config": config,
-                        "epoch": epoch, "seed": SEED, "architecture": 2}, folder / "model.pt")
+                        "epoch": epoch, "seed": SEED, "architecture": 2}, folder / "model.pt.tmp")
+            (folder / "model.pt.tmp").replace(folder / "model.pt")
         write(folder / "status.json", status)
-    model.load_state_dict(torch.load(folder / "model.pt", weights_only=True)["weights"])
+    if "best" not in status:
+        raise ValueError("Не удалось выбрать лучшую эпоху.")
+    with (folder / "model.pt").open("rb") as stream:
+        status["artifact"] = artifact_info(stream)
+        model.load_state_dict(torch.load(stream, weights_only=True)["weights"])
     status["testLoss"], status["testAccuracy"], status["secondary"] = evaluate(splits["test"], examples=True)
     status["state"] = "done"
-
-
-def process(folder):
-    path = folder / "status.json"
-    status = read(path)
-    restarting = status["state"] == "running"
-    if restarting:
-        transition(status, "interrupted")
-    status["metrics"] = []
-    status.pop("best", None)
-    transition(status, "running")
-    write(path, status)
-    try:
-        train(folder, status)
-    except Exception as exc:
-        traceback.print_exc()
-        status.update(state="failed", error=str(exc) if isinstance(exc, ValueError)
-                      else "Проверьте изображения и журнал сервиса trainer.")
-    transition(status, status["state"])
-    write(path, status)
 
 
 def png(image):
@@ -176,7 +176,9 @@ def save_examples(folder, indices, rows, task, labels, logits, truth):
 
 @torch.inference_mode()
 def predict(folder, path):
-    state = torch.load(folder / "model.pt", map_location="cpu", weights_only=True)
+    status = read(folder / "status.json") if (folder / "status.json").exists() else {}
+    with open_model(folder, status) as stream:
+        state = torch.load(stream, map_location="cpu", weights_only=True)
     config, labels = state["config"], state["classes"]
     validate(config)
     model = network(config, len(labels), legacy="architecture" not in state)
@@ -216,12 +218,20 @@ def predictions():
             if answer.exists():
                 continue
             try:
-                result = predict(path.parent.parent, path)
-            except Exception:
-                traceback.print_exc()
-                result = {"error": "Проверьте формат изображения и доступность весов модели."}
-            try:
-                write(answer, result)
+                lease = dispatch.try_lock(path.parent)
+                if lease is None:
+                    continue
+                with lease:
+                    if answer.exists():
+                        continue
+                    try:
+                        result = predict(path.parent.parent, path)
+                    except Exception as exc:
+                        run_id = path.parent.parent.name
+                        event("trainer", "prediction_error", path.parent.name, "ERROR",
+                              error_type=type(exc).__name__, job_id=run_id, experiment_id=run_id)
+                        result = {"error": "Проверьте формат изображения и целостность весов модели."}
+                    write(answer, result)
             except FileNotFoundError:
                 pass  # The HTTP request timed out and removed its temporary directory.
         time.sleep(0.2)
@@ -230,23 +240,17 @@ def predictions():
 def heartbeat():
     while True:
         write(ROOT / "heartbeat", time.time())
+        write(Path("/tmp/heartbeat"), time.time())
         time.sleep(2)
 
 
 def main():
-    # One consumer per volume. An interrupted training loop restarts from its fixed seed.
+    logging.basicConfig(level=logging.INFO)
+    dispatch.limits()
     Thread(target=predictions, daemon=True).start()
     Thread(target=heartbeat, daemon=True).start()
     while True:
-        for path in sorted(ROOT.glob("*/*/*/status.json"), key=lambda p: p.parent.name):
-            try:
-                status = read(path)
-            except FileNotFoundError:
-                continue  # A teacher archived a completed run during the scan.
-            if status["state"] in ("queued", "running"):
-                process(path.parent)
-                break
-        else:
+        if not dispatch.run_next(ROOT, train):
             time.sleep(1)
 
 

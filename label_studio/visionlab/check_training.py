@@ -1,12 +1,21 @@
 """Run with python check_training.py in the trainer environment. No project data needed."""
+import hashlib
+import math
 import tempfile
 import unittest
 from pathlib import Path
 
+import dispatch
 import jobs
 import worker
 import spatial
 import torch
+
+
+def run_folder(tmp):
+    folder = Path(tmp) / "1" / "1" / "1"
+    folder.mkdir(parents=True)
+    return folder
 
 
 class TrainingTests(unittest.TestCase):
@@ -57,7 +66,7 @@ class TrainingTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 jobs.validate(dict(self.config, task=task, size=size))
         with tempfile.TemporaryDirectory() as tmp:
-            folder = Path(tmp)
+            folder = run_folder(tmp)
             config = dict(self.config, task=2)
             old = worker.network(config, 1, legacy=True)
             torch.save({"config": config, "classes": ["a"], "weights": old.state_dict()}, folder / "model.pt")
@@ -67,7 +76,7 @@ class TrainingTests(unittest.TestCase):
     def test_project_regions(self):
         for kind in (1, 2):
             with tempfile.TemporaryDirectory() as tmp:
-                folder = Path(tmp)
+                folder = run_folder(tmp)
                 rows = []
                 for i in range(10):
                     left = 5 + i*4
@@ -91,12 +100,13 @@ class TrainingTests(unittest.TestCase):
                 status = {"config": config, "metrics": []}
                 jobs.transition(status, "queued")
                 jobs.write(folder / "status.json", status)
-                worker.process(folder)
+                dispatch.run_next(Path(tmp), worker.train)
                 result = jobs.read(folder / "status.json")
                 self.assertEqual(result["state"], "done")
                 self.assertEqual([e["state"] for e in result["events"]], ["queued", "running", "done"])
                 self.assertEqual(result["sizes"], {"train": 6, "validation": 2, "test": 2})
                 self.assertEqual(result["classes"], ["square"])
+                self.assertTrue(math.isfinite(result["metrics"][0]["trainLoss"]))
                 self.assertTrue(0 <= result["secondary"] <= 1)
                 samples = jobs.read(folder / "examples.json")["samples"]
                 self.assertEqual(len(samples), 2)
@@ -109,10 +119,10 @@ class TrainingTests(unittest.TestCase):
     def test_spatial(self):
         for kind in (1, 2):
             with tempfile.TemporaryDirectory() as tmp:
-                folder = Path(tmp)
+                folder = run_folder(tmp)
                 path = folder / "status.json"
                 jobs.write(path, {"config": dict(self.config, task=kind, epochs=1), "state": "queued"})
-                worker.process(folder)
+                dispatch.run_next(Path(tmp), worker.train)
                 self.assertEqual(jobs.read(path)["state"], "done")
                 result = worker.predict(folder, folder / "0.img")
                 self.assertIn("items", result)
@@ -120,12 +130,12 @@ class TrainingTests(unittest.TestCase):
 
     def test_pipeline(self):
         with tempfile.TemporaryDirectory() as tmp:
-            folder = Path(tmp)
+            folder = run_folder(tmp)
             path = folder / "status.json"
 
             def run():
                 jobs.write(path, {"config": self.config, "state": "queued"})
-                worker.process(folder)
+                dispatch.run_next(Path(tmp), worker.train)
                 return jobs.read(path)
 
             result = run()
@@ -134,10 +144,20 @@ class TrainingTests(unittest.TestCase):
             self.assertEqual(sum(c["test"] for c in result["dataset"]["counts"].values()), 24)
             self.assertEqual(result["state"], "done")
             self.assertEqual(len(result["metrics"]), 2)
+            self.assertTrue(all(math.isfinite(m["trainLoss"]) and m["trainLoss"] > 0 for m in result["metrics"]))
             self.assertEqual(result["sizes"], dict(train=72, validation=24, test=24))
             self.assertTrue((folder / "model.pt").is_file())
             prediction = worker.predict(folder, folder / "0.img")
             self.assertAlmostEqual(sum(item["score"] for item in prediction["items"]), 1, places=5)
+            weights = folder / "model.pt"
+            raw = weights.read_bytes()
+            self.assertEqual(result["artifact"], {"size": len(raw), "sha256": hashlib.sha256(raw).hexdigest()})
+            self.assertEqual(result["training"]["seed"], jobs.SEED)
+            self.assertEqual(len(result["trainerSha256"]), 64)
+            weights.write_bytes(bytes([raw[0] ^ 1]) + raw[1:])
+            with self.assertRaisesRegex(ValueError, "повреждён"):
+                worker.predict(folder, folder / "0.img")
+            self.assertFalse((folder / "model.pt.tmp").exists())
             snapshot = jobs.read(folder / "snapshot.json")
             samples = jobs.read(folder / "examples.json")["samples"]
             self.assertEqual([s["number"]-1 for s in samples], snapshot["split"]["test"][:3])
@@ -151,12 +171,11 @@ class TrainingTests(unittest.TestCase):
             self.assertEqual(repeat["dataset"], result["dataset"])
             (folder / "cancel").touch()
             jobs.write(path, {"config": self.config, "state": "running", "metrics": [{"epoch": 1}], "best": 1})
-            worker.process(folder)
+            dispatch.run_next(Path(tmp), worker.train)
             stopped = jobs.read(path)
             self.assertEqual(stopped["state"], "cancelled")
-            self.assertNotIn("best", stopped)
-            self.assertEqual(stopped["metrics"], [])
-            self.assertEqual([e["state"] for e in stopped["events"]], ["interrupted", "running", "cancelled"])
+            self.assertEqual(stopped["metrics"], [{"epoch": 1}])
+            self.assertEqual([e["state"] for e in stopped["events"]], ["interrupted", "cancelled"])
 
 
 if __name__ == "__main__":

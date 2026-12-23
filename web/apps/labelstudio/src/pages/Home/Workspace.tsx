@@ -128,7 +128,7 @@ export function Workspace({ project, stage, url, course, save }: {
         <h3>Параметры обучения</h3>
         <p>{task.title} · {draft.widths.join(" → ")} · {draft.activation}{draft.task !== 0 && " · " + (draft.size ?? 48) + " × " + (draft.size ?? 48)}</p>
         <label>Число эпох (1–{maxEpochs})
-          <input type="number" min="1" max={maxEpochs} step="1" value={draft.epochs || ""}
+          <input type="number" aria-invalid={!validDraft(draft) || draft.epochs > maxEpochs} aria-describedby="vl-draft-status" min="1" max={maxEpochs} step="1" value={draft.epochs || ""}
             onChange={(e) => update({ epochs: Number(e.target.value) })} />
         </label>
         <Experiments project={project.id} draft={draft} results={false} course={course} />
@@ -138,7 +138,7 @@ export function Workspace({ project, stage, url, course, save }: {
         <Experiments project={project.id} draft={draft} results />
       </>}
       {(active === "model" || active === "train") &&
-        <p role="status">{status || "Изменения сохраняются в этом браузере. "}</p>}
+        <p id="vl-draft-status" role="status">{status || "Изменения сохраняются в этом браузере. "}</p>}
     </section>
   );
 }

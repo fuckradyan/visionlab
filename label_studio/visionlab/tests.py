@@ -1,5 +1,6 @@
 """Integration checks with a temporary database and private experiment storage."""
 import io
+import json
 import secrets
 import tempfile
 import time
@@ -14,7 +15,7 @@ from organizations.models import Organization
 from PIL import Image
 from users.models import User
 
-from .jobs import write
+from .jobs import artifact_info, write
 from .test_quality import picture
 from .models import Answer, Cohort, Course
 from .views import snapshot
@@ -110,6 +111,36 @@ class SchoolTest(TestCase):
         self.assertEqual(self.dashboard()["role"], "student")
         self.send(403, action="group", title="Other")
 
+    def test_readiness(self):
+        from django.db import OperationalError
+        client = Client()
+        url = "/visionlab/ready/"
+        self.assertEqual(client.get(url).json(), {"ready": True, "trainer": False})
+        self.assertEqual(client.get(url + "?trainer=1").status_code, 503)
+        write(self.root / "heartbeat", time.time())
+        self.assertEqual(client.get(url + "?trainer=1").status_code, 200)
+        for target, exc in (("visionlab.views.connection.cursor", OperationalError("private")),
+                            ("visionlab.views.tempfile.TemporaryFile", OSError("private"))):
+            with patch(target, side_effect=exc):
+                response = client.get(url)
+                self.assertEqual(response.status_code, 503)
+                self.assertEqual(response.json(), {"ready": False})
+
+    def test_request_log(self):
+        self.login(self.a)
+        with patch("builtins.print") as out:
+            response = self.client.get(self.runs + "?learner=123&token=private-test-marker")
+        self.assertEqual(response.status_code, 403)
+        self.assertRegex(response["X-Request-ID"], r"^[0-9a-f]{32}$")
+        entries = [c.args[0] for c in out.call_args_list if c.args and '"component": "api"' in str(c.args[0])]
+        self.assertEqual(len(entries), 1)
+        self.assertNotIn("private-test-marker", entries[0])
+        entry = json.loads(entries[0])
+        self.assertEqual(entry["request_id"], response["X-Request-ID"])
+        self.assertEqual(entry["status"], 403)
+        self.assertEqual(entry["level"], "WARNING")
+        self.assertGreaterEqual(entry["duration_ms"], 0)
+
     def test_retry_and_lost_trainer(self):
         self.login(self.a)
         config = dict(task=0, epochs=3, widths=[16], activation="ReLU", source="project")
@@ -122,6 +153,8 @@ class SchoolTest(TestCase):
         with patch("visionlab.views.snapshot") as snapshot_mock:
             first = start()
             self.assertEqual(first.status_code, 202, first.content[:200])
+            self.assertEqual(first["X-Request-ID"], first.json()["runs"][0]["requestId"])
+            self.assertEqual(first["X-VisionLab-Run"], first.json()["runs"][0]["id"])
             self.assertEqual(start().json()["runs"], first.json()["runs"])
             self.assertEqual(start(epochs=4).status_code, 409)
             snapshot_mock.assert_called_once()
@@ -131,6 +164,19 @@ class SchoolTest(TestCase):
         self.assertEqual(run["events"][0]["state"], "queued")
         write(self.root / "heartbeat", time.time())
         self.assertFalse(self.client.get(self.runs).json()["runs"][0]["offline"])
+
+    def test_queue_scope_and_cancel(self):
+        self.login(self.a)
+        self.assertNotIn("queue", self.dashboard())
+        folder = self.root / str(self.a.pk) / str(self.project.pk) / "job"
+        folder.mkdir(parents=True)
+        write(folder / "status.json", {"state": "queued", "id": "job"})
+        response = self.client.post(self.runs, {"cancel": "job"}, content_type="application/json")
+        self.assertEqual(response.json()["runs"][0]["state"], "cancelled")
+        self.login(self.teacher)
+        self.assertNotIn("queue", self.dashboard())
+        self.login(self.owner)
+        self.assertEqual(self.dashboard()["queue"]["queued"], 0)
 
     def test_size_cap_and_examples(self):
         self.login(self.teacher)
@@ -154,6 +200,51 @@ class SchoolTest(TestCase):
         self.assertEqual(self.client.get(endpoint).status_code, 404)
         self.login(self.teacher)
         self.assertEqual(self.client.get(endpoint + "&learner=" + str(self.a.pk)).status_code, 200)
+
+    def test_shared_project_artifacts(self):
+        self.send(action="group", group=self.group.pk, title="Test group", students=[self.a.pk, self.b.pk])
+        self.login(self.a)
+        folder = self.root / str(self.a.pk) / str(self.project.pk) / "sample"
+        folder.mkdir(parents=True)
+        write(folder / "status.json", {"state": "done", "id": "sample", "examples": True})
+        write(folder / "examples.json", {"samples": []})
+        (folder / "model.pt").write_bytes(b"test weights")
+        download = self.runs + "?download=sample"
+        examples = self.runs + "?examples=sample"
+        learner = "&learner=" + str(self.a.pk)
+        self.client.logout()
+        self.login(self.a)
+        first = self.client
+        self.login(self.b)
+        self.assertEqual(self.client.get(self.runs).json()["runs"], [])
+        for url in (download, examples):
+            self.assertEqual(self.client.get(url).status_code, 404)
+            self.assertEqual(self.client.get(url + learner).status_code, 403)
+        predict = self.runs + "?predict=sample"
+        self.assertEqual(self.client.post(predict).status_code, 404)
+        self.assertEqual(self.client.post(predict + learner).status_code, 403)
+        self.assertFalse(list(folder.glob("query-*")))
+        self.assertEqual(b"".join(first.get(download).streaming_content), b"test weights")
+        self.assertEqual(first.get(examples).status_code, 200)
+        self.login(self.teacher)
+        self.assertEqual(b"".join(self.client.get(download + learner).streaming_content), b"test weights")
+
+    def test_artifact_integrity(self):
+        self.login(self.a)
+        folder = self.root / str(self.a.pk) / str(self.project.pk) / "checked"
+        folder.mkdir(parents=True)
+        weights = folder / "model.pt"
+        weights.write_bytes(b"weights")
+        with weights.open("rb") as stream:
+            info = artifact_info(stream)
+        write(folder / "status.json", {"state": "done", "id": "checked", "examples": True, "artifact": info})
+        url = self.runs + "?download=checked"
+        self.assertEqual(b"".join(self.client.get(url).streaming_content), b"weights")
+        weights.write_bytes(b"Weights")
+        self.assertEqual(self.client.get(url).status_code, 409)
+        weights.unlink()
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.assertEqual(self.client.get(self.runs + "?examples=checked").status_code, 404)
 
     def test_permissions(self):
         self.login(self.b)

@@ -234,6 +234,7 @@ WORKDIR $LS_DIR
 COPY --chown=1001:0 deploy/default.conf /etc/nginx/nginx.conf
 
 COPY --chown=1001:0 LICENSE LICENSE
+COPY --chown=1001:0 NOTICE NOTICE
 COPY --chown=1001:0 licenses licenses
 COPY --chown=1001:0 deploy deploy
 

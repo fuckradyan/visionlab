@@ -31,7 +31,7 @@ echo Waiting for VisionLab...
 for /l %%N in (1,1,45) do (
   curl.exe -fsS --max-time 4 http://localhost:8080/user/login/ 2>> "tmp\visionlab.log" | findstr /C:"VisionLab" >nul
   if not errorlevel 1 goto ready
-  timeout /t 2 /nobreak >nul
+  powershell.exe -NoProfile -NonInteractive -Command "Start-Sleep -Seconds 2"
 )
 :failed
 echo VisionLab failed. Last errors from tmp\visionlab.log:

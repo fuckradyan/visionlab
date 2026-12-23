@@ -8,7 +8,7 @@ from uuid import uuid4
 from core.middleware import enforce_csrf_checks
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
-from django.db import transaction
+from django.db import DatabaseError, connection, transaction
 from django.http import FileResponse, JsonResponse
 from django.shortcuts import get_object_or_404
 from django.views.decorators.cache import never_cache
@@ -16,10 +16,33 @@ from django.views.decorators.http import require_http_methods
 from projects.models import Project
 from tasks.models import Task
 
-from .jobs import ROOT, read, transition, validate, write
+from . import dispatch
+from .jobs import ROOT, open_model, read, transition, validate, write
 from .quality import Check, MAX_FILE, MAX_TOTAL
 from .models import Answer, Course
 from .policy import courses, limits, role
+
+
+@never_cache
+@require_http_methods(["GET"])
+def readiness(request):
+    """The classroom remains usable when only the optional trainer is down."""
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+            cursor.fetchone()
+        with tempfile.TemporaryFile(dir=ROOT) as probe:
+            probe.write(b"ok")
+            probe.seek(0)
+            if probe.read() != b"ok":
+                raise OSError
+    except (DatabaseError, OSError) as exc:
+        from .jobs import event
+        event("api", "readiness_failed", request.visionlab_id, "ERROR", error_type=type(exc).__name__)
+        return JsonResponse({"ready": False}, status=503)
+    trainer = dispatch.online(ROOT)
+    return JsonResponse({"ready": True, "trainer": trainer},
+                        status=503 if request.GET.get("trainer") == "1" and not trainer else 200)
 
 
 def snapshot(project, folder, kind, learner=None, size=48):
@@ -71,7 +94,12 @@ def snapshot(project, folder, kind, learner=None, size=48):
 
 
 def history(base):
-    return [read(path) for path in sorted(base.glob("*/status.json"), reverse=True)]
+    runs = []
+    for path in sorted(base.glob("*/status.json"), reverse=True):
+        status = dispatch.read_status(path)
+        if status and status["state"] != "invalid" and status.get("id") == path.parent.name:
+            runs.append(status)
+    return runs
 
 
 def error(message, code=400):
@@ -107,19 +135,26 @@ def experiments(request, project_id):
                         and r["state"] == "done" and r.get("examples")), None)
             if not run:
                 return error("Примеры недоступны.", 404)
-            return FileResponse((base / run["id"] / "examples.json").open("rb"), content_type="application/json")
+            try:
+                stream = (base / run["id"] / "examples.json").open("rb")
+            except FileNotFoundError:
+                return error("Файл примеров отсутствует.", 404)
+            return FileResponse(stream, content_type="application/json")
         download = request.GET.get("download")
         if download:
             run = next((r for r in runs if r["id"] == download and r["state"] == "done"), None)
             if not run:
                 return error("Модель недоступна.", 404)
-            return FileResponse((base / run["id"] / "model.pt").open("rb"), as_attachment=True,
+            try:
+                stream = open_model(base / run["id"], run)
+            except FileNotFoundError:
+                return error("Файл весов отсутствует.", 404)
+            except ValueError as exc:
+                return error(str(exc), 409)
+            return FileResponse(stream, as_attachment=True,
                                 filename=f"visionlab-{download}.pt")
         if any(run["state"] in ("queued", "running") for run in runs):
-            try:
-                online = time.time() - read(ROOT / "heartbeat") <= 30
-            except (OSError, ValueError, TypeError):
-                online = False
+            online = dispatch.online(ROOT)
             for run in runs:
                 if run["state"] in ("queued", "running"):
                     run["offline"] = not online
@@ -158,7 +193,8 @@ def experiments(request, project_id):
             if isinstance(data, dict) and "cancel" in data:
                 if not active or data["cancel"] != active["id"]:
                     return error("Эксперимент уже завершён.", 409)
-                (base / active["id"] / "cancel").touch()
+                if not dispatch.cancel(ROOT, base / active["id"]):
+                    return error("Эксперимент уже завершён.", 409)
                 return JsonResponse({"runs": history(base)})
             validate(data)
             key = request.headers.get("Idempotency-Key", "")
@@ -183,11 +219,13 @@ def experiments(request, project_id):
                 return error("Дождитесь завершения текущего эксперимента.", 409)
             if len(runs) >= 30:
                 return error("Достигнут лимит в 30 экспериментов на проект.", 409)
-            if not (ROOT / "heartbeat").exists() or time.time() - read(ROOT / "heartbeat") > 30:
+            if not dispatch.online(ROOT):
                 return error("Сервис обучения занят или ещё запускается. Попробуйте позже.", 503)
             base.mkdir(parents=True, exist_ok=True)
             run_id = f"{time.time_ns()}-{uuid4().hex[:8]}"
             status = {"id": run_id, "started": int(time.time()), "config": data, "state": "queued", "metrics": []}
+            status["requestId"] = request.visionlab_id
+            status["maxAttempts"] = dispatch.limits()["attempts"]
             if digest:
                 status["requestHash"] = digest
             transition(status, "queued")
@@ -199,7 +237,9 @@ def experiments(request, project_id):
                         status["warnings"] = read(folder / "quality.json")["warnings"]
                 write(folder / "status.json", status)
                 folder.rename(base / run_id)
-            return JsonResponse({"runs": [status, *runs]}, status=202)
+            response = JsonResponse({"runs": [status, *runs]}, status=202)
+            response["X-VisionLab-Run"] = run_id
+            return response
     except ValueError as exc:
         return error(str(exc))
     except OSError:

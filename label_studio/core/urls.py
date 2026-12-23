@@ -32,10 +32,11 @@ from drf_spectacular.views import (
     SpectacularYAMLAPIView,
 )
 
-from visionlab.views import experiments
+from visionlab.views import experiments, readiness
 from visionlab import school
 
 urlpatterns = [
+    path('visionlab/ready/', readiness, name='visionlab-ready'),
     path('visionlab/school/', school.school, name='school'),
     path('visionlab/school/<int:project_id>/images/<int:task_id>/', school.image, name='school-image'),
     path('visionlab/projects/<int:project_id>/experiments/', experiments, name='school-experiments'),

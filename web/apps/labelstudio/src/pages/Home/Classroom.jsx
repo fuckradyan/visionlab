@@ -124,7 +124,7 @@ function Manage({ course, save, edit, refresh }) {
     {course.progress.map(p => <div key={p.id} className="school-row vl-line">
       <b>{p.email}</b><span>Готово {p.done} из {course.tasks.length}</span>
       <span>Запусков — {p.runs} · {states[p.last] ?? "Нет результатов"}</span>
-      <button onClick={() => setStudent(student === p.id ? 0 : p.id)}>{student === p.id ? "Скрыть" : "Посмотреть"}</button>
+      <button aria-expanded={student === p.id} aria-label={(student === p.id ? "Скрыть " : "Посмотреть ") + p.email} onClick={() => setStudent(student === p.id ? 0 : p.id)}>{student === p.id ? "Скрыть" : "Посмотреть"}</button>
     </div>)}
     {current && <div key={student}><h3>{current.email}</h3>
       <Experiments results project={course.id} learner={student} save={save} draft={course.template} />
@@ -134,12 +134,22 @@ function Manage({ course, save, edit, refresh }) {
 }
 
 function Administration({ data, save }) {
+  const q = data.queue;
   return <section>
     <h2>Пользователи и роли</h2>
     <p>Новые участники становятся учениками. Для проверки с другого аккаунта откройте
       {" "}<code>{window.location.origin}/user/signup/</code> в приватном окне.
       После регистрации обновите список и назначьте преподавателя или добавьте ученика в группу.</p>
     <p>Сервис обучения · {data.online ? "на связи" : "недоступен"}</p>
+    {q && <section className="vl-report" aria-label="Очередь обучения">
+      <h3>Очередь учебных проектов</h3>
+      <p>Ожидают — {q.queued} · В работе — {q.running} · Ошибок — {q.failed} · Повторных попыток — {q.retries}</p>
+      <p>Старейшее задание в очереди · {q.queued ? q.oldest + " с" : "нет заданий"}.
+        {" "}Последний сигнал · {q.heartbeat == null ? "нет данных" : q.heartbeat + " с назад"}.</p>
+      <p>Одновременно на стенде — {q.limits.global}, в проекте — {q.limits.project}, у ученика — {q.limits.user}.
+        {" "}Попыток на запуск — {q.limits.attempts}.</p>
+      {q.invalid > 0 && <p role="alert">Повреждено записей — {q.invalid}. Проверьте журнал тренера.</p>}
+    </section>}
     {data.people.map(p => <div className="school-row vl-line" key={p.id}>
       <b>{p.email}</b><span>{roles[p.role]}</span>
       {p.role !== "admin" && <button onClick={() => {
@@ -201,7 +211,7 @@ export function Classroom() {
       <button form="logout-form" type="submit">Выйти</button>
     </header>
     {admin && view !== "admin" && <p>Предпросмотр кабинета. Вы действуете от своего имени с правами администратора.</p>}
-    <nav>
+    <nav aria-label="Учебный кабинет">
       <Link to={base} aria-current={!panel ? "page" : undefined}>Учебные проекты</Link>
       {!student && <Link to={base + "&panel=groups"} aria-current={panel === "groups" ? "page" : undefined}>Группы</Link>}
       {view === "admin" && <Link to={base + "&panel=admin"} aria-current={panel === "admin" ? "page" : undefined}>Пользователи и журнал</Link>}

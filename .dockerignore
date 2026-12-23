@@ -22,5 +22,6 @@ label_studio/**/*.pyc
 !README.md
 !licenses/**
 !LICENSE
+!NOTICE
 !pyproject.toml
 !uv.lock
