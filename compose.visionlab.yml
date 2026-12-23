@@ -13,7 +13,9 @@ services:
       - experiments:/vision-jobs
   trainer:
     build: ./label_studio/visionlab
-    environment: *queue
+    environment:
+      <<: *queue
+      VISIONLAB_STALL_SECONDS: "${VISIONLAB_STALL_SECONDS:-300}"
     healthcheck:
       test: ["CMD", "python", "-c", "import dispatch,sys,pathlib; sys.exit(not dispatch.online(pathlib.Path('/tmp')))"]
       interval: 10s

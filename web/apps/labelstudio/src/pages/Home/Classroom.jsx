@@ -13,7 +13,7 @@ import "./Classroom.css";
 const roles = { admin: "Администратор", teacher: "Преподаватель", student: "Ученик" };
 const actions = { role: "Смена роли", group: "Группа", create: "Создание проекта", configure: "Настройки",
   exclude: "Изменение набора", reset: "Сброс результата", upload: "Загрузка данных", archive: "Изменение статуса" };
-const states = { queued: "В очереди", running: "Обучение", done: "Завершено", cancelled: "Остановлено", failed: "Ошибка" };
+const states = { queued: "В очереди", preparing: "Подготовка", running: "Обучение", stopping: "Остановка", done: "Завершено", cancelled: "Остановлено", failed: "Ошибка" };
 
 function Checklist({ name, title, list, selected = [] }) {
   return <fieldset><legend>{title}</legend>
@@ -143,7 +143,7 @@ function Administration({ data, save }) {
     <p>Сервис обучения · {data.online ? "на связи" : "недоступен"}</p>
     {q && <section className="vl-report" aria-label="Очередь обучения">
       <h3>Очередь учебных проектов</h3>
-      <p>Ожидают — {q.queued} · В работе — {q.running} · Ошибок — {q.failed} · Повторных попыток — {q.retries}</p>
+      <p>Ожидают — {q.queued} · Подготовка — {q.preparing} · Обучение — {q.running} · Остановка — {q.stopping} · Ошибок — {q.failed} · Повторных попыток — {q.retries}</p>
       <p>Старейшее задание в очереди · {q.queued ? q.oldest + " с" : "нет заданий"}.
         {" "}Последний сигнал · {q.heartbeat == null ? "нет данных" : q.heartbeat + " с назад"}.</p>
       <p>Одновременно на стенде — {q.limits.global}, в проекте — {q.limits.project}, у ученика — {q.limits.user}.

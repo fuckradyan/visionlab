@@ -27,9 +27,29 @@ def event(component, name, request_id, level="INFO", **fields):
                           event=name, request_id=request_id, **fields), allow_nan=False), flush=True)
 
 
-def transition(status, state):
+# Interrupted is recorded in history and resolved before releasing the queue lock.
+TRANSITIONS = {
+    None: ("queued",),
+    "queued": ("preparing", "cancelled", "failed"),
+    "preparing": ("running", "stopping", "interrupted", "failed"),
+    "running": ("done", "stopping", "interrupted", "failed"),
+    "interrupted": ("queued", "cancelled", "failed"),
+    "stopping": ("cancelled",),
+    "done": (),
+    "failed": (),
+    "cancelled": (),
+}
+
+
+def transition(status, state, *, reason=None):
+    previous = status.get("state")
+    if state not in TRANSITIONS.get(previous, ()):
+        raise ValueError(f"Недопустимый переход состояния: {previous} → {state}")
     status["state"] = state
-    status.setdefault("events", []).append({"state": state, "at": int(time.time())})
+    entry = {"state": state, "at": int(time.time()), "attempt": status.get("attempt", 0)}
+    if reason:
+        entry["reason"] = reason
+    status.setdefault("events", []).append(entry)
 
 
 def write(path, value):

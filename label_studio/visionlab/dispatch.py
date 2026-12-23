@@ -2,6 +2,9 @@
 import fcntl
 import json
 import os
+import subprocess
+import tempfile
+from pathlib import Path
 import time
 from contextlib import contextmanager
 
@@ -10,7 +13,7 @@ if __package__:
 else:
     from jobs import event, read, transition, write
 
-ACTIVE = ("queued", "running")
+ACTIVE = ("queued", "preparing", "running", "stopping")
 
 
 def limits():
@@ -83,7 +86,7 @@ def online(root):
 
 
 def stats(root, projects):
-    counts = dict(queued=0, running=0, failed=0, invalid=0, retries=0)
+    counts = dict(queued=0, preparing=0, running=0, stopping=0, failed=0, invalid=0, retries=0)
     oldest = 0
     for folder, status in entries(root, projects):
         state = status["state"]
@@ -95,8 +98,13 @@ def stats(root, projects):
     return dict(counts, oldest=oldest, heartbeat=age(root), limits=limits())
 
 
-def finish(folder, status, state):
-    transition(status, state)
+def finish(folder, status, state, *, reason=None):
+    if state == "cancelled" and status["state"] in ("preparing", "running"):
+        # A worker may have exited before the cancellation request took the lock.
+        transition(status, "stopping", reason="cancel_requested")
+    if state == "cancelled" and status["state"] != "stopping":
+        reason = "cancel_requested"
+    transition(status, state, reason=reason)
     status["finished"] = int(time.time())
     write(folder / "status.json", status)
 
@@ -108,10 +116,48 @@ def cancel(root, folder):
             return False
         (folder / "cancel").touch()
         lease = try_lock(folder)
+        if not lease and status["state"] != "stopping":
+            transition(status, "stopping", reason="cancel_requested")
+            write(folder / "status.json", status)
         if lease:
             with lease:
                 finish(folder, status, "cancelled")
         return True
+
+
+def publish_progress(folder, status, *, start=False):
+    # Serialize progress with cancel() so stale worker data cannot overwrite stopping.
+    with mutex(folder.parents[2]):
+        if (folder / "cancel").exists():
+            return False
+        saved = read(folder / "status.json")
+        expected = "preparing" if start else "running"
+        if (saved["state"] != expected or status["state"] != expected
+                or saved.get("attempt") != status.get("attempt")):
+            raise RuntimeError("Устаревшее состояние попытки обучения.")
+        if start:
+            transition(status, "running")
+        write(folder / "status.json", status)
+        return True
+
+
+def recover(folder, status, reason, attempts):
+    """Called under the scheduler mutex only after the previous writer has exited."""
+    if status["state"] == "stopping":
+        finish(folder, status, "cancelled")
+        return
+    status.setdefault("attempt", 1)
+    transition(status, "interrupted", reason=reason)
+    if reason == "progress_timeout" and status.get("timeoutSeconds"):
+        status["events"][-1]["timeoutSeconds"] = status["timeoutSeconds"]
+    if (folder / "cancel").exists():
+        finish(folder, status, "cancelled")
+    elif status["attempt"] >= attempts:
+        status["error"] = "Исчерпан лимит попыток после прерывания обучения."
+        finish(folder, status, "failed", reason="attempts_exhausted")
+    else:
+        transition(status, "queued", reason="retry")
+        write(folder / "status.json", status)
 
 
 def claim(root):
@@ -122,27 +168,18 @@ def claim(root):
         for folder, status in entries(root):
             if status["state"] not in ACTIVE:
                 continue
-            if status["state"] == "running":
+            if status["state"] != "queued":
                 lease = try_lock(folder)
                 if lease is None:
                     busy.append(folder)
                     continue
                 lease.close()
-                # No live owner. The kernel released the lock on process exit.
-                status.setdefault("attempt", 1)
-                transition(status, "interrupted")
-                if (folder / "cancel").exists():
-                    finish(folder, status, "cancelled")
+                recover(folder, status, "worker_lost", cap["attempts"])
+                if status["state"] != "queued":
                     continue
-                if status["attempt"] >= cap["attempts"]:
-                    status["error"] = "Исчерпан лимит попыток после прерывания обучения."
-                    finish(folder, status, "failed")
-                    continue
-                transition(status, "queued")
-                write(folder / "status.json", status)
             if status.get("attempt", 0) >= cap["attempts"]:
                 status["error"] = "Исчерпан лимит попыток после прерывания обучения."
-                finish(folder, status, "failed")
+                finish(folder, status, "failed", reason="attempts_exhausted")
                 continue
             waiting.append((folder, status))
         if len(busy) >= cap["global"]:
@@ -163,7 +200,7 @@ def claim(root):
                 status.update(attempt=status.get("attempt", 0) + 1, maxAttempts=cap["attempts"],
                               metrics=[], claimed=int(time.time()))
                 status.pop("best", None)
-                transition(status, "running")
+                transition(status, "preparing")
                 write(folder / "status.json", status)
                 return folder, status, lease
             except BaseException:
@@ -176,23 +213,95 @@ def run_next(root, train):
     job = claim(root)
     if not job:
         return False
-    folder, status, lease = job
+    return execute(root, train, *job)
+
+
+def execute(root, train, folder, status, lease):
     with lease:
         context = dict(request_id=status.get("requestId", folder.name), job_id=folder.name,
                        experiment_id=folder.name, attempt=status["attempt"])
         event("trainer", "started", **context)
+        error = "Обучение не было начато."
         try:
-            train(folder, status)
-            if status["state"] not in ("done", "cancelled"):
-                raise RuntimeError("Trainer returned without a terminal state")
+            result = train(folder, status)
+            if not (folder / "cancel").exists() and (result != "done" or status["state"] != "running"):
+                raise RuntimeError("Trainer returned without completing training")
             json.dumps(status, allow_nan=False)
         except Exception as exc:
             event("trainer", "training_error", level="ERROR", error_type=type(exc).__name__, **context)
-            status = read(folder / "status.json")
-            status.update(state="failed", error=str(exc) if isinstance(exc, ValueError)
-                          else "Проверьте изображения и журнал сервиса trainer.")
+            result = "failed"
+            error = str(exc) if isinstance(exc, ValueError) else "Проверьте изображения и журнал сервиса trainer."
         with mutex(root):
-            state = "cancelled" if (folder / "cancel").exists() else status["state"]
-            finish(folder, status, state)
+            saved = read(folder / "status.json")
+            if saved.get("attempt") != context["attempt"] or saved["state"] not in ("preparing", "running", "stopping"):
+                event("trainer", "stale_result", level="WARNING", **context)
+                return True
+            if (folder / "cancel").exists() or saved["state"] == "stopping":
+                status, state = saved, "cancelled"
+            elif result == "done" and saved["state"] == "running":
+                state = "done"
+            else:
+                status, state = saved, "failed"
+                status["error"] = error
+            finish(folder, status, state, reason="training_error" if state == "failed" else None)
             event("trainer", state, level="ERROR" if state == "failed" else "INFO", **context)
+    return True
+
+
+def stall_seconds():
+    seconds = int(os.environ.get("VISIONLAB_STALL_SECONDS", "300"))
+    if not 5 <= seconds <= 86400:
+        raise ValueError("VISIONLAB_STALL_SECONDS must be between 5 and 86400")
+    return seconds
+
+
+def watch(process, progress, timeout):
+    """The training thread touches a private file. Service heartbeat is unrelated."""
+    stamp = progress.stat().st_mtime_ns
+    deadline = time.monotonic() + timeout
+    while True:
+        try:
+            process.wait(timeout=max(0, min(1, deadline - time.monotonic())))
+            return None
+        except subprocess.TimeoutExpired:
+            current = progress.stat().st_mtime_ns
+            if current != stamp:
+                stamp = current
+                deadline = time.monotonic() + timeout
+            elif time.monotonic() >= deadline:
+                process.kill()
+                process.wait()
+                return "progress_timeout"
+
+
+def supervise(root, command, timeout):
+    job = claim(root)
+    if not job:
+        return False
+    folder, claimed, lease = job
+    # Inherit the same flock. Neither a parent crash nor a timeout can start a second writer.
+    with lease, tempfile.TemporaryDirectory() as tmp:
+        progress = Path(tmp) / "progress"
+        progress.touch()
+        fd = lease.fileno()
+        try:
+            with subprocess.Popen([*command, str(folder), str(fd), str(progress)], pass_fds=(fd,)) as process:
+                try:
+                    reason = watch(process, progress, timeout) or "worker_lost"
+                finally:
+                    if process.poll() is None:
+                        process.kill()
+                        process.wait()
+        except OSError:
+            reason = "worker_lost"
+        with mutex(root):
+            saved = read_status(folder / "status.json")
+            if (saved and saved["state"] in ("preparing", "running", "stopping")
+                    and saved.get("attempt") == claimed["attempt"]):
+                event("trainer", reason, claimed.get("requestId", folder.name), level="WARNING",
+                      experiment_id=folder.name, job_id=folder.name, attempt=claimed["attempt"],
+                      timeout_seconds=timeout)
+                if reason == "progress_timeout":
+                    saved["timeoutSeconds"] = timeout
+                recover(folder, saved, reason, claimed["maxAttempts"])
     return True

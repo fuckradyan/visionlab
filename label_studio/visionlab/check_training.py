@@ -2,6 +2,7 @@
 import hashlib
 import math
 import tempfile
+import sys
 import unittest
 from pathlib import Path
 
@@ -103,7 +104,7 @@ class TrainingTests(unittest.TestCase):
                 dispatch.run_next(Path(tmp), worker.train)
                 result = jobs.read(folder / "status.json")
                 self.assertEqual(result["state"], "done")
-                self.assertEqual([e["state"] for e in result["events"]], ["queued", "running", "done"])
+                self.assertEqual([e["state"] for e in result["events"]], ["queued", "preparing", "running", "done"])
                 self.assertEqual(result["sizes"], {"train": 6, "validation": 2, "test": 2})
                 self.assertEqual(result["classes"], ["square"])
                 self.assertTrue(math.isfinite(result["metrics"][0]["trainLoss"]))
@@ -128,6 +129,16 @@ class TrainingTests(unittest.TestCase):
                 self.assertIn("items", result)
                 self.assertEqual("mask" in result, kind == 2)
 
+    def test_supervised_training(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = run_folder(tmp) / "status.json"
+            jobs.write(path, {"config": self.config, "state": "queued"})
+            command = [sys.executable, "-u", worker.__file__, "--attempt"]
+            self.assertTrue(dispatch.supervise(Path(tmp), command, 60))
+            result = jobs.read(path)
+            self.assertEqual([e["state"] for e in result["events"]], ["preparing", "running", "done"])
+            self.assertEqual(len(result["metrics"]), 2)
+
     def test_pipeline(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder = run_folder(tmp)
@@ -139,7 +150,7 @@ class TrainingTests(unittest.TestCase):
                 return jobs.read(path)
 
             result = run()
-            self.assertEqual([event["state"] for event in result["events"]], ["running", "done"])
+            self.assertEqual([event["state"] for event in result["events"]], ["preparing", "running", "done"])
             self.assertEqual(result["dataset"]["seed"], jobs.SEED)
             self.assertEqual(sum(c["test"] for c in result["dataset"]["counts"].values()), 24)
             self.assertEqual(result["state"], "done")

@@ -165,6 +165,20 @@ class SchoolTest(TestCase):
         write(self.root / "heartbeat", time.time())
         self.assertFalse(self.client.get(self.runs).json()["runs"][0]["offline"])
 
+    def test_terminal_cancel_conflict(self):
+        self.login(self.a)
+        folder = self.root / str(self.a.pk) / str(self.project.pk) / "job"
+        folder.mkdir(parents=True)
+        path = folder / "status.json"
+        for state in ("done", "cancelled", "failed"):
+            with self.subTest(state=state):
+                write(path, {"state": state, "id": "job", "events": [{"state": state, "at": 1}]})
+                before = path.read_bytes()
+                response = self.client.post(self.runs, {"cancel": "job"}, content_type="application/json")
+                self.assertEqual(response.status_code, 409)
+                self.assertEqual(path.read_bytes(), before)
+                self.assertFalse((folder / "cancel").exists())
+
     def test_queue_scope_and_cancel(self):
         self.login(self.a)
         self.assertNotIn("queue", self.dashboard())

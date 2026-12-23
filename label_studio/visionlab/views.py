@@ -153,10 +153,10 @@ def experiments(request, project_id):
                 return error(str(exc), 409)
             return FileResponse(stream, as_attachment=True,
                                 filename=f"visionlab-{download}.pt")
-        if any(run["state"] in ("queued", "running") for run in runs):
+        if any(run["state"] in dispatch.ACTIVE for run in runs):
             online = dispatch.online(ROOT)
             for run in runs:
-                if run["state"] in ("queued", "running"):
+                if run["state"] in dispatch.ACTIVE:
                     run["offline"] = not online
         return JsonResponse({"runs": runs})
 
@@ -189,7 +189,7 @@ def experiments(request, project_id):
         with transaction.atomic():
             projects.select_for_update().get(pk=project.pk)
             runs = history(base)
-            active = next((r for r in runs if r["state"] in ("queued", "running")), None)
+            active = next((r for r in runs if r["state"] in dispatch.ACTIVE), None)
             if isinstance(data, dict) and "cancel" in data:
                 if not active or data["cancel"] != active["id"]:
                     return error("Эксперимент уже завершён.", 409)
@@ -223,7 +223,7 @@ def experiments(request, project_id):
                 return error("Сервис обучения занят или ещё запускается. Попробуйте позже.", 503)
             base.mkdir(parents=True, exist_ok=True)
             run_id = f"{time.time_ns()}-{uuid4().hex[:8]}"
-            status = {"id": run_id, "started": int(time.time()), "config": data, "state": "queued", "metrics": []}
+            status = {"id": run_id, "started": int(time.time()), "config": data, "metrics": []}
             status["requestId"] = request.visionlab_id
             status["maxAttempts"] = dispatch.limits()["attempts"]
             if digest:

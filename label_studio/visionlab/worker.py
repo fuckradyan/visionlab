@@ -3,6 +3,8 @@ import io
 import hashlib
 import dispatch
 import logging
+import os
+import sys
 import spatial
 import random
 import time
@@ -36,7 +38,7 @@ def generate(folder):
     return rows
 
 
-def dataset(folder, rows):
+def dataset(folder, rows, progress=None):
     images, targets, seen = [], [], set()
     check_counts(rows)
     names = sorted({row["label"] for row in rows})
@@ -53,6 +55,8 @@ def dataset(folder, rows):
         row["sha256"] = digest
         images.append(np.array(image))
         targets.append(names.index(row["label"]))
+        if progress:
+            progress.touch()
     splits = split_rows(rows, 0)
     write(folder / "snapshot.json", {"images": rows, "split": splits, "seed": SEED})
     x = torch.from_numpy(np.stack(images)).permute(0, 3, 1, 2).float() / 127.5 - 1
@@ -71,19 +75,23 @@ def network(config, classes, legacy=False):
     return nn.Sequential(*layers, nn.AdaptiveAvgPool2d(1), nn.Flatten(), nn.Linear(channels, classes))
 
 
-def train(folder, status):
+def train(folder, status, progress=None):
     config = status["config"]
     validate(config)
     torch.manual_seed(SEED)
     task = config["task"]
     generator = spatial.generate_scene if task else generate
     rows = generator(folder) if config["source"] == "demo" else read(folder / "rows.json")
-    x, y, labels, splits = spatial.dataset(folder, rows, task, config.get("size", spatial.SIZE)) if task else dataset(folder, rows)
+    if task:
+        x, y, labels, splits = spatial.dataset(folder, rows, task, config.get("size", spatial.SIZE), progress)
+    else:
+        x, y, labels, splits = dataset(folder, rows, progress)
     status.update(classes=labels, sizes={k: len(v) for k, v in splits.items()})
     status["metricVersion"] = ["accuracy-v1", "ap50-101-v1", "miou-dice-v1"][task]
     status["torchVersion"] = str(torch.__version__)
     status["dataset"] = dataset_report(rows, splits, task)
-    write(folder / "status.json", status)
+    if (folder / "cancel").exists():
+        return
     model = network(config, len(labels))
     optimizer = torch.optim.Adam(model.parameters(), lr=0.003)
     status["training"] = {"optimizer": "Adam", "lr": optimizer.defaults["lr"], "batchSize": 16, "seed": SEED}
@@ -106,12 +114,13 @@ def train(folder, status):
             return loss_fn(logits, y[indices]).item(), *score
         return loss_fn(logits, y[indices]).item(), (logits.argmax(1) == y[indices]).float().mean().item(), None
 
+    if not dispatch.publish_progress(folder, status, start=True):
+        return
     for epoch in range(1, config["epochs"] + 1):
         model.train()
         total_loss = 0.0
         for ids in train_ids[torch.randperm(len(train_ids))].split(status["training"]["batchSize"]):
             if (folder / "cancel").exists():
-                status["state"] = "cancelled"
                 return
             optimizer.zero_grad()
             loss = loss_fn(model(x[ids]), y[ids])
@@ -121,6 +130,8 @@ def train(folder, status):
             total_loss += batch_loss * len(ids)
             loss.backward()
             optimizer.step()
+            if progress:
+                progress.touch()
         loss, accuracy, secondary = evaluate(splits["validation"])
         if not math.isfinite(loss):
             raise ValueError("Ошибка валидации не является конечным числом.")
@@ -132,14 +143,17 @@ def train(folder, status):
             torch.save({"weights": model.state_dict(), "classes": labels, "config": config,
                         "epoch": epoch, "seed": SEED, "architecture": 2}, folder / "model.pt.tmp")
             (folder / "model.pt.tmp").replace(folder / "model.pt")
-        write(folder / "status.json", status)
+        if progress:
+            progress.touch()
+        if not dispatch.publish_progress(folder, status):
+            return
     if "best" not in status:
         raise ValueError("Не удалось выбрать лучшую эпоху.")
     with (folder / "model.pt").open("rb") as stream:
         status["artifact"] = artifact_info(stream)
         model.load_state_dict(torch.load(stream, weights_only=True)["weights"])
     status["testLoss"], status["testAccuracy"], status["secondary"] = evaluate(splits["test"], examples=True)
-    status["state"] = "done"
+    return "done"
 
 
 def png(image):
@@ -247,12 +261,25 @@ def heartbeat():
 def main():
     logging.basicConfig(level=logging.INFO)
     dispatch.limits()
+    timeout = dispatch.stall_seconds()
+    command = [sys.executable, "-u", __file__, "--attempt"]
     Thread(target=predictions, daemon=True).start()
     Thread(target=heartbeat, daemon=True).start()
     while True:
-        if not dispatch.run_next(ROOT, train):
+        if not dispatch.supervise(ROOT, command, timeout):
             time.sleep(1)
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:2] == ["--attempt"]:
+        folder = Path(sys.argv[2])
+        lease = os.fdopen(int(sys.argv[3]), "a")
+        progress = Path(sys.argv[4])
+        progress.touch()
+        status = read(folder / "status.json")
+        if status["state"] == "preparing" and not (folder / "cancel").exists():
+            dispatch.execute(folder.parents[2], lambda path, data: train(path, data, progress), folder, status, lease)
+        else:
+            lease.close()
+    else:
+        main()

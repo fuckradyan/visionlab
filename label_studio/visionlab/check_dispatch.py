@@ -3,6 +3,8 @@ import json
 import multiprocessing as mp
 import os
 import signal
+import subprocess
+import sys
 import tempfile
 import time
 import unittest
@@ -10,16 +12,20 @@ from pathlib import Path
 from unittest.mock import patch
 
 import dispatch
-from jobs import read, write
+from jobs import read, transition, write
 
 
 def pause_training(folder, status):
+    if not dispatch.publish_progress(folder, status, start=True):
+        return
     (folder / "entered").touch()
     signal.pause()
 
 
 def complete(folder, status):
-    status["state"] = "done"
+    if not dispatch.publish_progress(folder, status, start=True):
+        return
+    return "done"
 
 
 def contend(root, gate):
@@ -27,7 +33,7 @@ def contend(root, gate):
         with (folder / "executions").open("a") as out:
             print(os.getpid(), file=out)
         time.sleep(.1)
-        complete(folder, status)
+        return complete(folder, status)
 
     gate.wait(timeout=10)
     dispatch.run_next(root, record)
@@ -91,8 +97,11 @@ class DispatchTests(unittest.TestCase):
         self.assertTrue(dispatch.run_next(self.root, complete))
         status = read(first / "status.json")
         self.assertEqual(status["attempt"], 2)
+        self.assertEqual([e["attempt"] for e in status["events"]], [1, 1, 1, 1, 2, 2, 2])
+        self.assertEqual([e.get("reason") for e in status["events"]],
+                         [None, None, "worker_lost", "retry", None, None, None])
         self.assertEqual([e["state"] for e in status["events"]],
-                         ["running", "interrupted", "queued", "running", "done"])
+                         ["preparing", "running", "interrupted", "queued", "preparing", "running", "done"])
         self.assertTrue(dispatch.run_next(self.root, complete))
         self.assertFalse(dispatch.run_next(self.root, complete))
 
@@ -103,6 +112,8 @@ class DispatchTests(unittest.TestCase):
             self.stop_worker(self.start_worker(first))
         self.assertTrue(dispatch.run_next(self.root, complete))
         self.assertEqual(read(first / "status.json")["state"], "failed")
+        last = read(first / "status.json")["events"][-1]
+        self.assertEqual((last["attempt"], last["reason"]), (2, "attempts_exhausted"))
         self.assertEqual(read(second / "status.json")["state"], "done")
         self.assertEqual(dispatch.stats(self.root, {"1"})["retries"], 1)
 
@@ -128,7 +139,7 @@ class DispatchTests(unittest.TestCase):
 
         def cancel_then_finish(folder, status):
             self.assertTrue(dispatch.cancel(self.root, folder))
-            complete(folder, status)
+            return complete(folder, status)
 
         dispatch.run_next(self.root, cancel_then_finish)
         self.assertEqual(read(second / "status.json")["state"], "cancelled")
@@ -139,6 +150,160 @@ class DispatchTests(unittest.TestCase):
         self.assertTrue(dispatch.run_next(self.root, complete))
         self.assertEqual(dispatch.stats(self.root, {"1"})["invalid"], 1)
         self.assertEqual(dispatch.stats(self.root, {"2"})["invalid"], 0)
+
+    def test_cancel_during_preparation(self):
+        target = self.put("100")
+
+        def prepare(folder, status):
+            self.assertEqual(dispatch.stats(self.root, {"1"})["preparing"], 1)
+            self.assertTrue(dispatch.cancel(self.root, folder))
+            self.assertTrue(dispatch.cancel(self.root, folder))
+            self.assertEqual(dispatch.stats(self.root, {"1"})["stopping"], 1)
+            self.assertFalse(dispatch.publish_progress(folder, status, start=True))
+            self.assertEqual(read(folder / "status.json")["state"], "stopping")
+
+        dispatch.run_next(self.root, prepare)
+        events = read(target / "status.json")["events"]
+        self.assertEqual([e["state"] for e in events], ["preparing", "stopping", "cancelled"])
+        self.assertEqual(events[1]["reason"], "cancel_requested")
+
+    def test_stop_survives_worker_loss(self):
+        target = self.put("100")
+        proc = self.start_worker(target)
+        self.assertTrue(dispatch.cancel(self.root, target))
+        self.assertFalse(dispatch.run_next(self.root, complete))
+        self.stop_worker(proc)
+        self.assertFalse(dispatch.run_next(self.root, complete))
+        status = read(target / "status.json")
+        self.assertEqual(status["attempt"], 1)
+        self.assertEqual([e["state"] for e in status["events"]],
+                         ["preparing", "running", "stopping", "cancelled"])
+
+    def test_preparation_interrupted(self):
+        target = self.put("100")
+        _, _, lease = dispatch.claim(self.root)
+        lease.close()
+        self.assertTrue(dispatch.run_next(self.root, complete))
+        events = read(target / "status.json")["events"]
+        self.assertEqual([e["state"] for e in events],
+                         ["preparing", "interrupted", "queued", "preparing", "running", "done"])
+
+    def test_invalid_transitions_leave_history_intact(self):
+        for source, target in [(None, "running"), ("queued", "done"), ("queued", "queued"),
+                               ("preparing", "done"), ("running", "queued"), ("running", "cancelled"),
+                               ("stopping", "done"), ("interrupted", "running"), ("unknown", "queued"),
+                               ("running", "unknown")]:
+            with self.subTest(source=source, target=target):
+                status = {"state": source, "events": [{"state": source}]}
+                before = json.dumps(status)
+                with self.assertRaises(ValueError):
+                    transition(status, target)
+                self.assertEqual(json.dumps(status), before)
+
+    def test_terminal_states_are_final(self):
+        for source in ("done", "cancelled", "failed"):
+            for target in ("queued", "preparing", "running", "interrupted", "stopping", "done", "failed", "cancelled"):
+                with self.subTest(source=source, target=target):
+                    status = {"state": source}
+                    with self.assertRaises(ValueError):
+                        transition(status, target)
+                    self.assertEqual(status, {"state": source})
+
+    def test_early_success_fails_without_blocking_queue(self):
+        first = self.put("100")
+        second = self.put("200")
+        self.assertTrue(dispatch.run_next(self.root, lambda folder, status: "done"))
+        events = read(first / "status.json")["events"]
+        self.assertEqual([e["state"] for e in events], ["preparing", "failed"])
+        self.assertTrue(dispatch.run_next(self.root, complete))
+        self.assertEqual(read(second / "status.json")["state"], "done")
+
+    def test_stale_progress_cannot_reopen_job(self):
+        folder = self.put("100")
+        self.assertTrue(dispatch.run_next(self.root, complete))
+        path = folder / "status.json"
+        before = path.read_bytes()
+        with self.assertRaises(RuntimeError):
+            dispatch.publish_progress(folder, {"state": "running", "attempt": 1})
+        self.assertEqual(path.read_bytes(), before)
+
+    def test_previous_attempt_cannot_finish_new_attempt(self):
+        target = self.put("100")
+        path = target / "status.json"
+
+        def late_result(folder, status):
+            dispatch.publish_progress(folder, status, start=True)
+            write(path, {"state": "running", "attempt": 2})
+            return "done"
+
+        with patch("builtins.print") as out:
+            dispatch.run_next(self.root, late_result)
+        self.assertEqual(read(path), {"state": "running", "attempt": 2})
+        self.assertEqual(json.loads(out.call_args.args[0])["event"], "stale_result")
+
+    def test_cancel_after_worker_exit(self):
+        target = self.put("100")
+        _, _, lease = dispatch.claim(self.root)
+        lease.close()
+        self.assertTrue(dispatch.cancel(self.root, target))
+        events = read(target / "status.json")["events"]
+        self.assertEqual([e["state"] for e in events], ["preparing", "stopping", "cancelled"])
+
+    def test_watchdog_retry_and_exhaustion(self):
+        target = self.put("100")
+        second = self.put("200", "2")
+        command = [sys.executable, "-c", """
+import os, sys, time
+from pathlib import Path
+import dispatch
+from jobs import read
+folder = Path(sys.argv[1])
+assert dispatch.try_lock(folder) is None
+dispatch.publish_progress(folder, read(folder / 'status.json'), start=True)
+(folder / 'pid').write_text(str(os.getpid()))
+while True:
+    (folder.parents[2] / 'heartbeat').write_text(str(time.time()))
+    time.sleep(.02)
+"""]
+        for attempt in (1, 2):
+            self.assertTrue(dispatch.supervise(self.root, command, .6))
+            self.assertTrue(dispatch.online(self.root))
+            with self.assertRaises(ProcessLookupError):
+                os.kill(int((target / "pid").read_text()), 0)
+            status = read(target / "status.json")
+            self.assertEqual(status["attempt"], attempt)
+            self.assertEqual(status["events"][-2]["reason"], "progress_timeout")
+            self.assertEqual(status["state"], "queued" if attempt == 1 else "failed")
+        self.assertEqual(status["events"][-1]["reason"], "attempts_exhausted")
+        self.assertTrue(dispatch.run_next(self.root, complete))
+        self.assertEqual(read(second / "status.json")["state"], "done")
+
+    def test_cancel_stalled_attempt(self):
+        target = self.put("100")
+        command = [sys.executable, "-c", """
+from pathlib import Path
+import dispatch, sys, time
+folder = Path(sys.argv[1])
+assert dispatch.cancel(folder.parents[2], folder)
+time.sleep(30)
+"""]
+        dispatch.supervise(self.root, command, .6)
+        status = read(target / "status.json")
+        self.assertEqual([e["state"] for e in status["events"]], ["preparing", "stopping", "cancelled"])
+        self.assertFalse(dispatch.run_next(self.root, complete))
+
+    def test_progress_extends_deadline(self):
+        path = self.root / "progress"
+        path.touch()
+        code = "import sys,time,pathlib; p=pathlib.Path(sys.argv[1]); [(p.touch(),time.sleep(.1)) for _ in range(14)]"
+        with subprocess.Popen([sys.executable, "-c", code, str(path)]) as process:
+            dispatch.watch(process, path, .6)
+            self.assertEqual(process.returncode, 0)
+
+    def test_invalid_stall_timeout(self):
+        for value in ("0", "-1", "86401", "abc"):
+            with patch.dict(os.environ, VISIONLAB_STALL_SECONDS=value), self.assertRaises(ValueError):
+                dispatch.stall_seconds()
 
     def test_health(self):
         for value in (None, time.time() - 31, time.time() + 100, "bad"):
@@ -158,6 +323,13 @@ class DispatchTests(unittest.TestCase):
         self.assertEqual(events[1]["job_id"], folder.name)
         self.assertEqual(events[1]["error_type"], "RuntimeError")
         self.assertNotIn("private-test-marker", str(events))
+        self.assertEqual(read(folder / "status.json")["events"][-1]["reason"], "training_error")
+
+    def test_cancel_history_before_first_attempt(self):
+        folder = self.put("100")
+        self.assertTrue(dispatch.cancel(self.root, folder))
+        last = read(folder / "status.json")["events"][-1]
+        self.assertEqual((last["attempt"], last["reason"]), (0, "cancel_requested"))
 
     def test_invalid_quota(self):
         os.environ["VISIONLAB_PROJECT_LIMIT"] = "0"

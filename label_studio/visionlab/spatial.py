@@ -69,7 +69,7 @@ def targets(row, labels, task, size=SIZE):
     return grid if task == 1 else torch.tensor(np.array(mask), dtype=torch.long)
 
 
-def dataset(folder, rows, task, size=SIZE):
+def dataset(folder, rows, task, size=SIZE, progress=None):
     names = spatial_counts(rows)
     images, outputs, seen = [], [], set()
     for row in rows:
@@ -81,6 +81,8 @@ def dataset(folder, rows, task, size=SIZE):
         row["sha256"] = digest
         images.append(np.array(im))
         outputs.append(targets(row, names, task, size))
+        if progress:
+            progress.touch()
     split = split_rows(rows, task)
     write(folder / "snapshot.json", {"images": rows, "split": split, "seed": SEED})
     x = torch.from_numpy(np.stack(images)).permute(0, 3, 1, 2).float()/127.5 - 1

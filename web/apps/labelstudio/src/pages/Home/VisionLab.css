@@ -111,3 +111,22 @@
 .vl-frame .vl-region.predicted { border: 2px dashed #5545cc; }
 .vl-frame .predicted b { background: #5545cc; }
 .vl-examples i { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 3px; }
+
+.vl-history ol { margin: 16px 0 0; padding: 0 0 0 6px; list-style: none; }
+.vl-history li { position: relative; padding-left: 19px; }
+.vl-history li:not(:last-child) { padding-bottom: 16px; }
+.vl-history li:not(:last-child)::after {
+  content: ""; position: absolute; left: 0; top: 12px; bottom: -10px; border-left: 2px solid var(--line);
+}
+.vl-history li::before {
+  content: ""; position: absolute; z-index: 1; left: -4px; top: 6px; width: 10px; height: 10px;
+  border-radius: 50%; background: var(--accent);
+}
+.vl-history li[data-state="done"]::before { background: #167351; }
+.vl-history li:is([data-state="failed"], [data-state="interrupted"])::before { background: #b22442; }
+.vl-history-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
+.vl-history-row span, .vl-history-note, .vl-history time { color: var(--muted); font-size: 14px; }
+.vl-history time { margin-left: auto; font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) {
+  .vl-history time { flex-basis: 100%; }
+}

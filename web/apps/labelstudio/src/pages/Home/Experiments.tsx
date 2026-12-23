@@ -16,7 +16,7 @@ const requirements = [
 ];
 
 const states = {
-  queued: "В очереди", running: "Обучение", done: "Завершено", cancelled: "Остановлено", failed: "Ошибка",
+  queued: "В очереди", preparing: "Подготовка", running: "Обучение", stopping: "Остановка", done: "Завершено", cancelled: "Остановлено", failed: "Ошибка",
 };
 type Run = {
   id: string;
@@ -41,7 +41,7 @@ type Run = {
   attempt?: number;
   maxAttempts?: number;
   warnings?: string[];
-  events?: { state: keyof typeof states | "interrupted"; at: number }[];
+  events?: { state: keyof typeof states | "interrupted"; at: number; attempt?: number; timeoutSeconds?: number; reason?: keyof typeof reasons }[];
   dataset?: { version: string; seed: number; counts: Record<string, { train: number; validation: number; test: number }> };
 };
 
@@ -62,9 +62,40 @@ async function request(url: string, data?: object, key?: string): Promise<Run[]>
 
 const percent = (n: number) => (n * 100).toFixed(1) + "%";
 const sourceName = (run: Run) => run.config.source === "demo" ? "Демонабор" : "Проект";
-const active = (run?: Run) => run?.state === "queued" || run?.state === "running";
+const active = (run?: Run) => !!run && ["queued", "preparing", "running", "stopping"].includes(run.state);
 
 const date = (seconds: number) => new Date(seconds * 1000).toLocaleString("ru-RU");
+
+const reasons = {
+  progress_timeout: "Превышено время ожидания прогресса.",
+  worker_lost: "Процесс обучения прервался.",
+  retry: "Задание вернулось в очередь для повторного запуска.",
+  attempts_exhausted: "Лимит попыток исчерпан.",
+  cancel_requested: "Получен запрос на остановку.",
+  training_error: "Во время обучения произошла ошибка.",
+};
+
+function TrainingHistory({ run }: { run: Run }) {
+  return <details className="vl-report vl-history">
+    <summary>История обучения</summary>
+    {run.events?.length ? <ol>
+      {run.events.map(({ state, at, attempt, reason, timeoutSeconds }, index) => (
+        <li key={index} data-state={state}>
+          <div className="vl-history-row">
+            <strong>{state === "interrupted" ? "Запуск прерван" : states[state]}</strong>
+            {attempt != null && attempt > 0 && state !== "queued" && <span>Попытка №{attempt}</span>}
+            <time dateTime={new Date(at * 1000).toISOString()}>{date(at)}</time>
+          </div>
+          {reason && reasons[reason] && <div className="vl-history-note">
+            {reason === "progress_timeout" && timeoutSeconds
+              ? `За ${timeoutSeconds} с не было прогресса. Система остановила попытку.`
+              : reasons[reason]}
+          </div>}
+        </li>
+      ))}
+    </ol> : <p>Для этого запуска история не сохранилась.</p>}
+  </details>;
+}
 
 function Dataset({ run }: { run: Run }) {
   const data = run.dataset;
@@ -208,7 +239,9 @@ export function Experiments({ project, draft, results, course, learner, save }: 
         {course && (!course.tasks.length || course.done !== course.tasks.length) &&
           <p>Перед запуском разметьте все изображения проекта.</p>}
         {active(latest) ? (
-          <button type="button" disabled={sending} onClick={() => send({ cancel: latest.id })}>Остановить обучение</button>
+          <button type="button" disabled={sending || latest.state === "stopping"} onClick={() => send({ cancel: latest.id })}>
+            {latest.state === "stopping" ? "Остановка…" : "Остановить обучение"}
+          </button>
         ) : (
           <button type="button" className="vl-primary"
             disabled={sending || !query.data || !validDraft(draft) || (!!course && (quality.isFetching || quality.isError || !quality.data || !!quality.data.errors.length || draft.epochs > course.epochs || !course.tasks.length || course.done !== course.tasks.length))}
@@ -230,15 +263,20 @@ export function Experiments({ project, draft, results, course, learner, save }: 
         <h3 aria-live="polite">{states[run.state]} · {run.metrics.length} из {run.config.epochs} эпох</h3>
         <p>Код запуска · <code>{run.id}</code>
           {run.maxAttempts && <> · Попытки — {run.attempt ?? 0} из {run.maxAttempts}</>}</p>
-        {run.offline && <p role="alert">Сервис обучения не отвечает более 30 секунд. Задание сохранено. После восстановления сервиса повтор возможен в пределах лимита попыток.</p>}
-        {run.events?.length ? <details className="vl-report"><summary>История статусов</summary>
-          <ol>{run.events.map((event, i) => <li key={i}>{date(event.at)} · {event.state === "interrupted" ? "Запуск прерван" : states[event.state]}</li>)}</ol>
-        </details> : null}
+        {run.state === "preparing" && <p role="status">Готовим изображения и модель к первой эпохе.</p>}
+        {run.state === "stopping" && <p role="status">Остановка запрошена. Ждём завершения текущей операции.</p>}
+        {run.offline && run.state === "stopping" && <p role="alert">Сервис обучения не отвечает. Запрос на остановку сохранён.</p>}
+        {run.offline && run.state !== "stopping" && <p role="alert">Сервис обучения не отвечает более 30 секунд. Задание сохранено. После восстановления сервиса повтор возможен в пределах лимита попыток.</p>}
+        {run.events?.some(e => e.reason === "progress_timeout") && <p role="status">
+          {run.state === "done" ? "Обучение завершено после автоматического повтора."
+            : "Обучение прерывалось из-за отсутствия прогресса. Подробности в истории."}
+        </p>}
+        <TrainingHistory run={run} />
         <p>{tasks[run.config.task].title} · {sourceName(run)} · {run.config.widths.join(" → ")} · {run.config.activation} · {imageSize(run)} × {imageSize(run)}</p>
         {run.error && <p role="alert">{run.error}</p>}
         {run.sizes && <p>Обучение — {run.sizes.train}, валидация — {run.sizes.validation}, тест — {run.sizes.test}.
           {" "}Классы — {run.classes?.join(", ")}.</p>}
-        {active(run) && <progress aria-label="Обучение" value={run.metrics.length} max={run.config.epochs} />}
+        {run.state === "running" && <progress aria-label="Обучение" value={run.metrics.length} max={run.config.epochs} />}
         {results && <Dataset run={run} />}
         {run.metrics.length > 0 && <>
           <strong>Метрики по эпохам</strong>
