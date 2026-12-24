@@ -13,11 +13,12 @@ from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from organizations.models import Organization
 from PIL import Image
+from tasks.models import Task
 from users.models import User
 
 from .jobs import artifact_info, write
 from .test_quality import picture
-from .models import Answer, Cohort, Course
+from .models import Answer, Cohort, Course, DatasetImage, SchoolEvent
 from .views import snapshot
 
 
@@ -164,6 +165,217 @@ class SchoolTest(TestCase):
         self.assertEqual(run["events"][0]["state"], "queued")
         write(self.root / "heartbeat", time.time())
         self.assertFalse(self.client.get(self.runs).json()["runs"][0]["offline"])
+
+    def edit_data(self):
+        return dict(action="edit_project", project=self.project.pk, title="  Новые фигуры  ",
+                    description="Круги\nи квадраты", updatedAt=self.dashboard()["projects"][0]["updatedAt"])
+
+    def test_edit_project_owner_and_admin(self):
+        before = self.dashboard()["projects"][0]
+        body = self.edit_data()
+        self.send(**body)
+        self.send(400, **dict(body, title="Устаревшая форма"))
+        after = self.dashboard()["projects"][0]
+        self.assertEqual(after["title"], "Новые фигуры")
+        self.assertEqual(after["description"], body["description"])
+        for key in before.keys() - {"title", "description", "updatedAt", "metadata"}:
+            self.assertEqual(after[key], before[key])
+        self.login(self.owner)
+        self.assertEqual(self.dashboard()["events"][0]["action"], "edit_project")
+        self.send(**dict(self.edit_data(), title="ABC", description=""))
+        self.login(self.a)
+        item = self.dashboard()["projects"][0]
+        self.assertEqual((item["title"], item["description"]), ("ABC", ""))
+        self.assertNotIn("updatedAt", item)
+
+    def test_project_metadata_creation_edit_and_permissions(self):
+        initial = self.dashboard()["projects"][0]["metadata"]
+        self.assertEqual(initial, dict(owner=self.teacher.email, createdAt=self.project.created_at.isoformat(),
+                                       editedAt=None, editedBy=None))
+        self.send(**self.edit_data())
+        self.login(self.owner)
+        self.assertEqual(self.dashboard()["projects"][0]["metadata"]["editedBy"], self.teacher.email)
+        self.send(**dict(self.edit_data(), title="Admin edit"))
+        edit = SchoolEvent.objects.filter(action="edit_project").latest("pk")
+        self.assertEqual(self.dashboard()["projects"][0]["metadata"],
+                         dict(initial, editedBy=self.owner.email, editedAt=edit.created.isoformat()))
+        self.login(self.a)
+        self.send(403, action="edit_project", project=self.project.pk)
+        meta = self.dashboard()["projects"][0]["metadata"]
+        self.assertEqual(meta["editedAt"], edit.created.isoformat())
+        self.assertNotIn("@", json.dumps(meta))
+        self.assertNotEqual(meta["owner"], meta["editedBy"])
+        self.login(self.b)
+        self.assertEqual(self.dashboard()["projects"], [])
+
+    def test_project_metadata_scope_and_history(self):
+        self.send(**self.edit_data())
+        edit = SchoolEvent.objects.latest("pk")
+        SchoolEvent.objects.bulk_create([
+            SchoolEvent(organization=self.org, actor=self.owner, action="reset", details={"project": self.project.pk})
+            for _ in range(22)])
+        SchoolEvent.objects.create(organization=self.org, actor=self.owner, action="edit_project",
+                                   details={"project": self.project.pk + 100})
+        self.login(self.owner)
+        meta = self.dashboard()["projects"][0]["metadata"]
+        self.assertEqual(meta["editedAt"], edit.created.isoformat())
+        self.assertEqual(meta["editedBy"], self.teacher.email)
+        self.send(action="configure", project=self.project.pk, epochs=4, blocks=2, channels=32,
+                  template={"epochs": 3, "widths": [16], "activation": "ReLU"})
+        self.assertEqual(self.dashboard()["projects"][0]["metadata"]["editedBy"], self.owner.email)
+        self.login(self.teacher)
+        self.send(action="archive", project=self.project.pk, archived=True)
+        self.assertEqual(self.dashboard()["projects"][0]["metadata"]["editedBy"], self.teacher.email)
+
+    def test_project_metadata_student_name_and_missing_owner(self):
+        self.teacher.first_name = "Мария"
+        self.teacher.save(update_fields=["first_name"])
+        self.login(self.a)
+        self.assertEqual(self.dashboard()["projects"][0]["metadata"]["owner"], "Мария")
+        self.project.created_by = None
+        self.project.save(update_fields=["created_by"])
+        self.assertIsNone(self.dashboard()["projects"][0]["metadata"]["owner"])
+
+    def test_archive_roundtrip(self):
+        pk = self.project.pk
+        task = Task.objects.create(project=self.project, data={"image": "example.png"})
+        answer = Answer.objects.create(task=task, student=self.a, result=[{"type": "choices"}])
+        folder = self.root / str(self.a.pk) / str(pk) / "job"
+        folder.mkdir(parents=True)
+        status = folder / "status.json"
+        write(status, {"id": "job", "state": "running"})
+        self.send(400, action="archive", project=pk, archived=True)
+        write(status, {"id": "job", "state": "done"})
+        self.send(action="archive", project=pk, archived=True)
+        self.send(400, action="reset", project=pk, user=self.a.pk, run="job")
+        self.send(400, action="configure", project=pk, epochs=5, blocks=2, channels=32,
+                  template={"epochs": 3, "widths": [16], "activation": "ReLU"})
+        self.login(self.a)
+        self.assertEqual(self.dashboard()["projects"], [])
+        self.send(404, action="answer", project=pk, task=task.pk, result=[])
+        self.assertEqual(self.client.get(self.runs).status_code, 404)
+        self.login(self.owner)
+        self.send(action="archive", project=pk, archived=False)
+        self.login(self.a)
+        self.assertEqual(self.dashboard()["projects"][0]["done"], 1)
+        self.assertEqual(Answer.objects.get(pk=answer.pk).result, answer.result)
+        self.assertEqual(self.client.get(self.runs).json()["runs"][0]["state"], "done")
+
+    def test_delete_project_guards(self):
+        pk = self.project.pk
+        body = dict(action="delete_project", project=pk, confirmation=self.project.title)
+        self.send(403, **body)
+        self.login(self.a)
+        self.send(403, **body)
+        self.login(self.owner)
+        self.send(400, **body)
+        self.send(action="archive", project=pk, archived=True)
+        body["updatedAt"] = self.dashboard()["projects"][0]["updatedAt"]
+        self.send(400, **body)
+        Course.objects.get().groups.clear()
+        self.send(400, **dict(body, confirmation="Wrong"))
+        self.send(400, **dict(body, updatedAt="old"))
+        task = Task.objects.create(project=self.project, data={"image": "example.png"})
+        DatasetImage.objects.create(task=task, excluded=True)
+        self.send(400, **body)
+        task.delete()
+        folder = self.root / "archive" / str(self.b.pk) / str(pk) / "job"
+        folder.mkdir(parents=True)
+        self.send(400, **body)
+        folder.rmdir()
+        self.send(**body)
+        self.assertFalse(Course.objects.exists())
+        self.assertFalse(type(self.project).objects.filter(pk=pk).exists())
+        self.assertEqual(SchoolEvent.objects.get(action="delete_project").details["project"], pk)
+
+    def test_schema_guard(self):
+        pk = self.project.pk
+        body = dict(action="configure", project=pk, kind=1, labels=["Vehicle"],
+                    epochs=5, blocks=2, channels=32, template={"epochs": 3, "widths": [16], "activation": "ReLU"},
+                    updatedAt=self.dashboard()["projects"][0]["updatedAt"])
+        self.send(400, **dict(body, labels=["Car", "Car"]))
+        self.send(**body)
+        self.project.refresh_from_db()
+        self.assertIn("RectangleLabels", self.project.label_config)
+        self.assertEqual(Course.objects.get().template["task"], 1)
+        self.send(400, **dict(body, labels=["Car"]))
+        body["updatedAt"] = self.dashboard()["projects"][0]["updatedAt"]
+        task = Task.objects.create(project=self.project, data={"image": "example.png"})
+        DatasetImage.objects.create(task=task, excluded=True)
+        Answer.objects.create(task=task, student=self.a, result=[{"type": "rectanglelabels"}])
+        self.assertTrue(self.dashboard()["projects"][0]["schemaLocked"])
+        self.send(400, **dict(body, labels=["Car"]))
+        self.send(400, **dict(body, kind=0, labels=["Car", "Bus"]))
+        self.send(**dict(body, epochs=6))
+        self.assertEqual(Course.objects.get().labels, ["Vehicle"])
+
+    def test_project_template_creates_independent_assignment(self):
+        Task.objects.create(project=self.project, data={"image": "example.png"})
+        source = self.dashboard()["projects"][0]
+        fields = ("description", "kind", "labels", "epochs", "channels", "blocks", "smallSample", "imbalance")
+        body = {key: source[key] for key in fields}
+        body.update(action="create", title="Independent", students=[], groups=[],
+                    template={k: v for k, v in source["template"].items() if k != "task"})
+        self.send(**body)
+        copy = next(p for p in self.dashboard()["projects"] if p["id"] != source["id"])
+        for key in (*fields, "template"):
+            self.assertEqual(copy[key], source[key])
+        for key in ("tasks", "groups", "students", "progress"):
+            self.assertEqual(copy[key], [])
+        self.login(self.a)
+        self.assertEqual([p["id"] for p in self.dashboard()["projects"]], [source["id"]])
+        self.send(403, **body)
+
+    def test_project_statistics_assignments(self):
+        course = Course.objects.get(project=self.project)
+        course.students.add(self.a, self.b)
+        tasks = [Task.objects.create(project=self.project, data={"image": str(i)}) for i in range(3)]
+        DatasetImage.objects.create(task=tasks[2], name="excluded", digest="a", size=1, excluded=True)
+        for task in tasks:
+            Answer.objects.create(task=task, student=self.a, result=[{"type": "choices"}])
+        Answer.objects.create(task=tasks[0], student=self.teacher, result=[{"type": "choices"}])
+        stats = self.dashboard()["projects"][0]["statistics"]
+        self.assertEqual(stats, dict(images=2, students=2, classes=2, completed=2, total=4, active=0))
+        self.login(self.owner)
+        self.assertEqual(self.dashboard()["projects"][0]["statistics"], stats)
+        self.login(self.a)
+        self.assertNotIn("statistics", self.dashboard()["projects"][0])
+
+    def test_project_statistics_active_and_empty(self):
+        self.group.students.clear()
+        for i, state in enumerate(("queued", "preparing", "running", "stopping", "done", "cancelled", "failed")):
+            folder = self.root / str(i + 1) / str(self.project.pk) / "job"
+            folder.mkdir(parents=True)
+            write(folder / "status.json", {"id": "job", "state": state})
+        other = self.root / "1" / str(self.project.pk + 1) / "job"
+        other.mkdir(parents=True)
+        write(other / "status.json", {"id": "job", "state": "running"})
+        self.assertEqual(self.dashboard()["projects"][0]["statistics"],
+                         dict(images=0, students=0, classes=2, completed=0, total=0, active=4))
+
+    def test_edit_project_permissions(self):
+        body = self.edit_data()
+        self.login(self.a)
+        self.send(403, **body)
+        self.login(self.owner)
+        self.send(action="role", user=self.b.pk, role="teacher")
+        self.login(self.b)
+        self.send(404, **body)
+        self.login(self.teacher)
+        self.send(action="archive", project=self.project.pk, archived=True)
+        self.send(400, **body)
+        self.project.refresh_from_db()
+        self.assertEqual(self.project.title, "Shapes")
+
+    def test_edit_project_validation(self):
+        body = self.edit_data()
+        for change in ({"title": "   "}, {"title": " ab "}, {"title": "X"*101}, {"title": "A\nBC"},
+                       {"description": "d"*1501}, {"description": None}, {"description": "x\x00"},
+                       {"title": 42}, {"kind": 2}, {"students": []}, {"updatedAt": None}):
+            self.send(400, **dict(body, **change))
+        self.send(**dict(body, title="X"*100, description="d"*1500))
+        self.project.refresh_from_db()
+        self.assertEqual(self.project.description, "d"*1500)
 
     def test_terminal_cancel_conflict(self):
         self.login(self.a)

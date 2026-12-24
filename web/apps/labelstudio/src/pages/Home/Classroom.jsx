@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation, useHistory } from "react-router-dom";
 import { schoolApi } from "./schoolApi";
 import { DatasetPanel } from "./DatasetPanel";
-import { Workspace } from "./Workspace";
+import { ProjectMetadata, Workspace } from "./Workspace";
 import { Experiments } from "./Experiments";
 import { StudentEditor } from "./StudentEditor";
 import { tasks, activations } from "./draft";
@@ -11,7 +11,7 @@ import "./VisionLab.css";
 import "./Classroom.css";
 
 const roles = { admin: "Администратор", teacher: "Преподаватель", student: "Ученик" };
-const actions = { role: "Смена роли", group: "Группа", create: "Создание проекта", configure: "Настройки",
+const actions = { delete_project: "Удаление проекта", edit_project: "Редактирование проекта", role: "Смена роли", group: "Группа", create: "Создание проекта", configure: "Настройки",
   exclude: "Изменение набора", reset: "Сброс результата", upload: "Загрузка данных", archive: "Изменение статуса" };
 const states = { queued: "В очереди", preparing: "Подготовка", running: "Обучение", stopping: "Остановка", done: "Завершено", cancelled: "Остановлено", failed: "Ошибка" };
 
@@ -50,14 +50,33 @@ function Groups({ data, save }) {
 
 function Settings({ data, course, save, close }) {
   const [kind, setKind] = useState(course?.kind ?? 0);
+  const [version] = useState(course?.updatedAt);
+  const [preset, setPreset] = useState(null);
+  const defaults = course ?? preset;
+  const source = preset?.id ?? "";
   const spec = tasks[kind];
+  const templates = [
+    { id: "shapes", title: "Классификация · Фигуры", kind: 0, labels: ["Круг", "Квадрат", "Треугольник"],
+      description: "Выберите фигуру на каждом изображении." },
+    { id: "traffic", title: "Детекция · Транспорт", kind: 1, labels: ["Автомобиль", "Автобус"],
+      description: "Обведите каждый автомобиль и автобус прямоугольником." },
+    { id: "leaves", title: "Сегментация · Листья", kind: 2, labels: ["Лист"],
+      description: "Обведите контур каждого листа многоугольником." },
+  ];
+  const available = data.projects.filter(p => !p.archived);
+  function applyTemplate(id) {
+    const next = [...templates, ...available].find(p => String(p.id) === id);
+    setPreset(next ?? null);
+    setKind(next?.kind ?? 0);
+  }
   return <section><h2>{course ? "Назначения и ограничения" : "Новый учебный проект"}</h2>
     <form onSubmit={async e => {
       e.preventDefault();
       const f = new FormData(e.currentTarget);
       const n = name => Number(f.get(name));
       if (await save({ action: course ? "configure" : "create", project: course?.id, title: f.get("title"),
-        description: f.get("description"), kind, labels: String(f.get("labels")).split(",").map(s => s.trim()),
+        description: f.get("description"), updatedAt: version, kind,
+        labels: course?.schemaLocked ? course.labels : String(f.get("labels")).split(",").map(s => s.trim()),
         groups: f.getAll("groups").map(Number), students: f.getAll("students").map(Number),
         smallSample: n("smallSample"), imbalance: n("imbalance"),
         epochs: n("epochs"), channels: n("channels"), blocks: n("blocks"),
@@ -67,36 +86,54 @@ function Settings({ data, course, save, close }) {
     }}>
       {!course && <>
         <label>Название<input name="title" required minLength={3} maxLength={100} placeholder="Геометрические фигуры" /></label>
-        <label>Задание<input name="description" maxLength={1500} placeholder="Что нужно сделать?" /></label>
+        <label>Шаблон проекта
+          <select value={source} onChange={e => applyTemplate(e.target.value)} aria-describedby="template-help">
+            <option value="">Без шаблона</option>
+            <optgroup label="Готовые задания">
+              {templates.map(t => <option key={t.id} value={t.id}>{t.title}</option>)}
+            </optgroup>
+            {available.length > 0 && <optgroup label="Из доступных проектов">
+              {available.map(p => <option key={p.id} value={p.id}>{p.title} · № {p.id}</option>)}
+            </optgroup>}
+          </select>
+        </label>
+        <small id="template-help">Выбор заменит задание, тип задачи, классы и настройки обучения. Изображения, назначения и результаты не копируются.</small>
+        <label>Задание<textarea key={source} name="description" rows={3} maxLength={1500}
+          defaultValue={preset?.description ?? ""} placeholder="Что нужно сделать?" /></label>
+      </>}
+      {course && <h3>Разметка</h3>}
+      {course?.schemaLocked && <p>Тип задачи и классы зафиксированы из-за разметки или экспериментов. Для изменений создайте проект из шаблона.</p>}
+      <fieldset disabled={course?.schemaLocked}>
+        <legend>Схема разметки</legend>
         <label>Тип задачи<select value={kind} onChange={e => setKind(Number(e.target.value))}>
           {tasks.map((t, i) => <option key={t.title} value={i}>{t.title}</option>)}</select></label>
-        <label>Классы через запятую<input required name="labels" defaultValue="Круг, Квадрат" /></label>
-      </>}
+        <label>Классы через запятую<input required name="labels" key={source} defaultValue={defaults?.labels.join(", ") ?? "Круг, Квадрат"} /></label>
+      </fieldset>
       <div className="school-columns">
         <Checklist name="groups" title="Группы" list={data.groups} selected={course?.groups} />
         <Checklist name="students" title="Индивидуально" list={data.people.filter(p => p.role === "student")} selected={course?.students} />
       </div>
       <h3>Ограничения для учеников</h3>
-      <div className="vl-line" key={kind}>
-        <label>Эпохи до<input name="epochs" type="number" min={1} max={50} required defaultValue={course?.epochs ?? 20} /></label>
-        <label>Блоки до<input name="blocks" type="number" min={spec.min} max={spec.max} required defaultValue={course?.blocks ?? 4} /></label>
-        {kind !== 0 && <label>Размер по умолчанию и максимум<select name="size" defaultValue={course?.template.size ?? 48}>
+      <div className="vl-line" key={source + ":" + kind}>
+        <label>Эпохи до<input name="epochs" type="number" min={1} max={50} required defaultValue={defaults?.epochs ?? 20} /></label>
+        <label>Блоки до<input name="blocks" type="number" min={spec.min} max={spec.max} required defaultValue={defaults?.blocks ?? 4} /></label>
+        {kind !== 0 && <label>Размер по умолчанию и максимум<select name="size" defaultValue={defaults?.template?.size ?? 48}>
           {[48, 64, 96].map(n => <option key={n} value={n}>{n} × {n}</option>)}
         </select></label>}
-        <label>Каналы до<select name="channels" defaultValue={course?.channels ?? 64}>
+        <label>Каналы до<select name="channels" defaultValue={defaults?.channels ?? 64}>
           {spec.widths.map(n => <option key={n}>{n}</option>)}</select></label>
       </div>
       <h3>Предупреждения о данных</h3>
-      <div className="vl-line">
-        <label>Изображений меньше<input type="number" required name="smallSample" min={5} max={500} defaultValue={course?.smallSample ?? 30} /></label>
-        <label>Соотношение классов больше, чем N к 1<input type="number" required name="imbalance" min={2} max={20} defaultValue={course?.imbalance ?? 3} /></label>
+      <div className="vl-line" key={"warnings-" + source}>
+        <label>Изображений меньше<input type="number" required name="smallSample" min={5} max={500} defaultValue={defaults?.smallSample ?? 30} /></label>
+        <label>Соотношение классов больше, чем N к 1<input type="number" required name="imbalance" min={2} max={20} defaultValue={defaults?.imbalance ?? 3} /></label>
       </div>
       <h3>Стартовый шаблон</h3>
-      <div className="vl-line">
-        <label>Каналы по слоям<input name="widths" required defaultValue={course?.template.widths.join(", ") ?? "16, 32"} /></label>
-        <label>Активация<select name="activation" defaultValue={course?.template.activation ?? "ReLU"}>
+      <div className="vl-line" key={"model-" + source}>
+        <label>Каналы по слоям<input name="widths" required defaultValue={defaults?.template?.widths.join(", ") ?? "16, 32"} /></label>
+        <label>Активация<select name="activation" defaultValue={defaults?.template?.activation ?? "ReLU"}>
           {activations.map(a => <option key={a}>{a}</option>)}</select></label>
-        <label>Эпохи<input name="initial" type="number" min={1} max={50} required defaultValue={course?.template.epochs ?? 10} /></label>
+        <label>Эпохи<input name="initial" type="number" min={1} max={50} required defaultValue={defaults?.template?.epochs ?? 10} /></label>
       </div>
       <div className="vl-line"><button type="button" onClick={close}>Отмена</button>
         <button className="vl-primary">{course ? "Сохранить" : "Создать проект"}</button></div>
@@ -104,30 +141,125 @@ function Settings({ data, course, save, close }) {
   </section>;
 }
 
-function Manage({ course, save, edit, refresh }) {
+function ProjectEditor({ course, save, close }) {
+  // Keep the version seen when the form opened, even when the dashboard refreshes.
+  const [original] = useState(course);
+  const [title, setTitle] = useState(course.title ?? "");
+  const [description, setDescription] = useState(course.description ?? "");
+  const [saving, setSaving] = useState(false);
+  const length = Array.from(title.trim()).length;
+  const invalid = length < 3 || length > 100;
+  const outdated = original.updatedAt !== course.updatedAt;
+  const changed = title.trim() !== original.title || description.trim() !== (original.description ?? "");
+  return <form className="school-project-edit" aria-label="Редактирование проекта" onSubmit={async e => {
+    e.preventDefault();
+    if (invalid || outdated || saving || !changed) return;
+    setSaving(true);
+    const ok = await save({ action: "edit_project", project: original.id, updatedAt: original.updatedAt,
+      title: title.trim(), description });
+    setSaving(false);
+    if (ok) close(true);
+  }}>
+    <h3>Редактирование проекта</h3>
+    <label>Название проекта
+      <input required autoFocus maxLength={100} value={title} disabled={saving} aria-invalid={invalid}
+        aria-describedby="project-title-help" onChange={e => setTitle(e.target.value)} />
+    </label>
+    <small id="project-title-help" aria-live="polite">
+      {invalid ? "Введите от 3 до 100 символов без пробелов по краям." : "От 3 до 100 символов"}
+    </small>
+    <label>Описание проекта
+      <textarea rows={4} maxLength={1500} value={description} disabled={saving}
+        aria-describedby="project-description-help" onChange={e => setDescription(e.target.value)} />
+    </label>
+    <small id="project-description-help">{description.length} из 1500 символов</small>
+    {outdated && <p role="alert">Проект уже изменён. Скопируйте свой текст, закройте форму и откройте её снова.</p>}
+    <div className="vl-line">
+      <button type="button" disabled={saving} onClick={() => close(false)}>Отмена</button>
+      <button type="submit" className="vl-primary" disabled={saving || invalid || !changed || outdated}>
+        {saving ? "Сохранение…" : "Сохранить изменения"}
+      </button>
+    </div>
+  </form>;
+}
+
+function ProjectStats({ course }) {
+  const stats = course.statistics;
+  if (!stats) return null;
+  const { images, students, classes, active, completed, total } = stats;
+  const ratio = total ? completed / total : 0;
+  const percent = ratio > 0 && ratio < 0.001 ? "< 0,1 %" : ratio > 0.999 && ratio < 1 ? "> 99,9 %"
+    : ratio.toLocaleString("ru-RU", { style: "percent", maximumFractionDigits: 1 });
+  return <div className="school-stats" role="group" aria-label="Статистика проекта">
+    <dl>
+      <div><dt>Изображений</dt><dd>{images}</dd></div>
+      <div><dt>Учеников</dt><dd>{students}</dd></div>
+      <div><dt>Классов</dt><dd>{classes}</dd></div>
+      <div><dt>Активных запусков</dt><dd>{active}</dd></div>
+    </dl>
+    {total ? <>
+      <div className="vl-line"><b>Разметка · {percent}</b><span>Выполнено заданий — {completed} из {total}</span></div>
+      <progress aria-label="Выполнено заданий по разметке" value={completed} max={total} />
+    </> : <p>{!images ? "Нет изображений для разметки." : "Задания пока не назначены."}</p>}
+  </div>;
+}
+
+function DeleteProject({ course, save, onDeleted }) {
+  const [confirmation, setConfirmation] = useState("");
+  if (course.deletionBlock) return <p>Удаление недоступно. {course.deletionBlock}</p>;
+  return <details className="school-delete">
+    <summary>Удалить проект</summary>
+    <form onSubmit={async e => {
+      e.preventDefault();
+      if (confirmation === course.title && await save({ action: "delete_project", project: course.id,
+        confirmation, updatedAt: course.updatedAt })) onDeleted();
+    }}>
+      <p>Проект № {course.id} будет удалён без возможности восстановления из архива.</p>
+      <label>Для подтверждения введите «{course.title}»
+        <input required autoComplete="off" value={confirmation} onChange={e => setConfirmation(e.target.value)} />
+      </label>
+      <button disabled={confirmation !== course.title}>Удалить навсегда</button>
+    </form>
+  </details>;
+}
+
+function Manage({ course, save, edit, refresh, admin, onDeleted }) {
+  const [editing, setEditing] = useState(false);
+  const [saved, setSaved] = useState(false);
   const [student, setStudent] = useState(0);
   const current = course.progress.find(p => p.id === student);
   return <section>
     <h2>{course.title}</h2>
-    <p>{tasks[course.kind].title} · {course.labels.join(", ")} · Изображений — {course.tasks.length}</p>
-    <p>{course.description}</p>
-    <div className="vl-line">
-      <button onClick={edit}>Назначения и ограничения</button>
-      <button onClick={() => {
-        if (window.confirm(course.archived ? "Вернуть доступ к проекту?" : "Скрыть проект от учеников? Ответы сохранятся."))
-          save({ action: "archive", project: course.id, archived: !course.archived });
-      }}>{course.archived ? "Восстановить" : "В архив"}</button>
-    </div>
+    <ProjectMetadata course={course} />
+    <p>{tasks[course.kind].title} · {course.labels.join(", ")}</p>
+    {editing && !course.archived ? <ProjectEditor course={course} save={save}
+      close={ok => { setEditing(false); setSaved(ok); }} /> : <>
+      {course.description && <p className="school-description">{course.description}</p>}
+      <div className="vl-line">
+        {!course.archived && <button onClick={() => { setEditing(true); setSaved(false); }}>Редактировать проект</button>}
+        {!course.archived && <button onClick={edit}>Назначения и ограничения</button>}
+        <button disabled={!course.archived && course.statistics.active > 0} onClick={() => {
+          if (window.confirm(course.archived ? "Вернуть доступ к проекту?" : "Скрыть проект от учеников? Ответы сохранятся."))
+            save({ action: "archive", project: course.id, archived: !course.archived });
+        }}>{course.archived ? "Восстановить" : "В архив"}</button>
+      </div>
+      {course.archived ? <>
+        <p role="status">Проект в архиве. Доступ учеников приостановлен. Разметка и эксперименты сохранены.</p>
+        {admin && <DeleteProject course={course} save={save} onDeleted={onDeleted} />}
+      </> : course.statistics.active > 0 && <p>Чтобы отправить проект в архив, завершите обучение.</p>}
+      {saved && !course.archived && <p role="status">Изменения проекта сохранены.</p>}
+    </>}
+    <ProjectStats course={course} />
     {!course.archived && <DatasetPanel course={course} save={save} refresh={refresh} />}
     <h3>Прогресс учеников</h3>
-    {!course.progress.length && <p>Назначьте группу или отдельных учеников в настройках проекта.</p>}
+    {!course.archived && !course.progress.length && <p>Назначьте группу или отдельных учеников в настройках проекта.</p>}
     {course.progress.map(p => <div key={p.id} className="school-row vl-line">
       <b>{p.email}</b><span>Готово {p.done} из {course.tasks.length}</span>
       <span>Запусков — {p.runs} · {states[p.last] ?? "Нет результатов"}</span>
       <button aria-expanded={student === p.id} aria-label={(student === p.id ? "Скрыть " : "Посмотреть ") + p.email} onClick={() => setStudent(student === p.id ? 0 : p.id)}>{student === p.id ? "Скрыть" : "Посмотреть"}</button>
     </div>)}
     {current && <div key={student}><h3>{current.email}</h3>
-      <Experiments results project={course.id} learner={student} save={save} draft={course.template} />
+      <Experiments results project={course.id} learner={student} save={course.archived ? undefined : save} draft={course.template} />
       <StudentEditor course={course} save={save} learner={student} />
     </div>}
   </section>;
@@ -221,7 +353,7 @@ export function Classroom() {
     {panel === "admin" && view === "admin" ? <Administration data={data} save={save} /> :
       panel === "groups" && !student ? <Groups data={data} save={save} /> :
       panel === "new" && !student ? <Settings data={data} save={save} close={() => history.push(base)} /> :
-      panel === "edit" && !student && course ? <Settings data={data} course={course} save={save} close={() => history.push(url)} /> :
+      panel === "edit" && !student && course && course.id === id && !course.archived ? <Settings key={course.id} data={data} course={course} save={save} close={() => history.push(url)} /> :
       <div className="vl-grid">
         <aside>
           <h3>Проекты · {projects.length}</h3>
@@ -235,7 +367,7 @@ export function Classroom() {
           student ? <Workspace key={course.id + JSON.stringify([course.template, course.channels, course.blocks, course.epochs])} course={course} save={save} url={url}
             project={{ id: course.id, title: course.title, task_number: course.tasks.length, finished_task_number: course.done }}
             stage={params.get("stage") ?? "data"} /> :
-          <Manage refresh={() => query.refetch()} key={course.id} course={course} save={save} edit={() => history.push(url + "&panel=edit")} />}
+          <Manage admin={view === "admin"} onDeleted={() => history.replace(base)} refresh={() => query.refetch()} key={course.id + ":" + course.archived} course={course} save={save} edit={() => history.push(url + "&panel=edit")} />}
       </div>}
   </main>;
 }

@@ -187,7 +187,11 @@ def experiments(request, project_id):
     try:
         data = json.loads(request.body)
         with transaction.atomic():
-            projects.select_for_update().get(pk=project.pk)
+            project = get_object_or_404(projects.select_for_update(), pk=project.pk)
+            if course:
+                course = get_object_or_404(courses(request.user, role(request.user)), project=project)
+                if course.archived:
+                    return error("Проект в архиве.", 409)
             runs = history(base)
             active = next((r for r in runs if r["state"] in dispatch.ACTIVE), None)
             if isinstance(data, dict) and "cancel" in data:
@@ -211,9 +215,6 @@ def experiments(request, project_id):
                 if any(r.get("requestHash") == digest for r in history(archived)):
                     return error("Этот запуск уже перенесён в архив.", 409)
             if course:
-                course = get_object_or_404(courses(request.user, role(request.user)), project=project)
-                if course.archived:
-                    return error("Проект в архиве.", 409)
                 limits(course, data)
             if active:
                 return error("Дождитесь завершения текущего эксперимента.", 409)

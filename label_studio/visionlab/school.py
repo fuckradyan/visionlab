@@ -1,4 +1,5 @@
 import json
+from collections import Counter
 from pathlib import Path
 from xml.sax.saxutils import quoteattr
 
@@ -7,7 +8,8 @@ from data_import.models import FileUpload
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
-from django.db.models import Count
+from django.db.models import Count, F, Window
+from django.db.models.functions import RowNumber
 from django.http import FileResponse, JsonResponse
 from django.shortcuts import get_object_or_404
 from django.views.decorators.cache import never_cache
@@ -39,6 +41,26 @@ def scoped_groups(user, level):
     return groups if level == "admin" else groups.filter(owner=user)
 
 
+def project_edits(org, project_ids):
+    # Keep timestamp and actor together, independent of the admin feed's 20-row limit.
+    events = SchoolEvent.objects.filter(
+        organization=org, action__in=("edit_project", "configure", "archive"),
+        details__project__in=project_ids,
+    ).annotate(position=Window(RowNumber(), partition_by=[F("details__project")],
+                               order_by=[F("created").desc(), F("pk").desc()])).filter(position=1)
+    events = events.select_related("actor").only(
+        "details", "created", "actor__email", "actor__first_name", "actor__last_name")
+    return {entry.details["project"]: entry for entry in events}
+
+
+def project_person(person, staff):
+    if person is None:
+        return None
+    if staff:
+        return person.email
+    return person.get_full_name() or f"Пользователь №{person.pk}"
+
+
 def dashboard(user, level):
     org = user.active_organization
     data = {"role": level, "email": user.email, "projects": [], "people": [], "groups": []}
@@ -56,7 +78,13 @@ def dashboard(user, level):
         data["online"] = dispatch.online(ROOT)
         data["events"] = list(SchoolEvent.objects.filter(organization=org).order_by("-pk").values(
             "action", "actor__email", "details", "created")[:20])
-    for course in courses(user, level).order_by("archived", "-pk"):
+    visible = list(courses(user, level).select_related("project__created_by").order_by("archived", "-pk"))
+    edits = project_edits(org, [course.project_id for course in visible])
+    if staff:
+        active = Counter(int(folder.parent.name) for folder, run in dispatch.entries(
+            ROOT, {str(c.project_id) for c in visible})
+            if run["state"] in dispatch.ACTIVE and run.get("id") == folder.name)
+    for course in visible:
         project = course.project
         tasks = list(Task.objects.filter(project=project).exclude(vision_image__excluded=True).order_by("pk").values_list("pk", flat=True))
         counts = dict(Answer.objects.filter(task_id__in=tasks).values("student_id").annotate(
@@ -66,7 +94,19 @@ def dashboard(user, level):
                 "blocks": course.blocks, "channels": course.channels, "template": course.template,
                 "smallSample": course.small_sample, "imbalance": course.imbalance,
                 "archived": course.archived, "tasks": tasks, "done": counts.get(user.pk, 0)}
+        edit = edits.get(project.pk)
+        item["metadata"] = {
+            "owner": project_person(project.created_by, staff),
+            "createdAt": project.created_at.isoformat(),
+            "editedAt": edit.created.isoformat() if edit else None,
+            "editedBy": project_person(edit.actor, staff) if edit else None,
+        }
         if staff:
+            item["updatedAt"] = project.updated_at.isoformat()
+            if course.archived and level == "admin":
+                item["deletionBlock"] = deletion_block(course)
+            if not course.archived:
+                item["schemaLocked"] = Answer.objects.filter(task__project=project).exists() or has_runs(project)
             item["groups"] = list(course.groups.values_list("pk", flat=True))
             item["students"] = list(course.students.values_list("pk", flat=True))
             item["progress"] = []
@@ -75,6 +115,12 @@ def dashboard(user, level):
                 item["progress"].append({"id": student.pk, "email": student.email,
                                          "done": counts.get(student.pk, 0), "runs": len(runs),
                                          "last": runs[0]["state"] if runs else None})
+            learners = len(item["progress"])
+            item["statistics"] = {
+                "images": len(tasks), "students": learners, "classes": len(course.labels),
+                "completed": sum(p["done"] for p in item["progress"]),
+                "total": learners * len(tasks), "active": active[project.pk],
+            }
         data["projects"].append(item)
     if level == "admin":
         data["queue"] = dispatch.stats(ROOT, {str(p["id"]) for p in data["projects"]})
@@ -98,6 +144,38 @@ def config(kind, labels):
     child = "Choice" if not kind else "Label"
     options = "".join(f"<{child} value={quoteattr(name)}/>" for name in labels)
     return '<View><Image name="image" value="$image"/>' + f'<{tag} name="label" toName="image">{options}</{tag}></View>'
+
+
+def check_schema(kind, labels):
+    require(type(kind) is int and kind in (0, 1, 2))
+    require(isinstance(labels, list) and (1 if kind else 2) <= len(labels) <= 20
+            and all(isinstance(s, str) and 1 <= len(s) <= 60 and s == s.strip() and
+                    s.isprintable() and not any(c in s for c in '<>$') for s in labels)
+            and len(set(labels)) == len(labels), "Проверьте названия и число классов.")
+
+
+def has_runs(project):
+    # Include hidden results, former learners, and incomplete experiment directories.
+    return any(folder.parent.name.isdecimal() and any(folder.iterdir())
+               for root in (ROOT, ROOT / "archive") for folder in root.glob(f"*/{project.pk}") if folder.is_dir())
+
+
+def deletion_block(course):
+    project = course.project
+    if course.groups.exists() or course.students.exists():
+        return "Перед архивацией снимите назначения групп и учеников."
+    if Task.objects.filter(project=project).exists() or FileUpload.objects.filter(project=project).exists():
+        return "В проекте есть файлы или задания, включая исключённые. Оставьте его в архиве."
+    if has_runs(project):
+        return "В проекте есть эксперименты. Оставьте его в архиве."
+    return ""
+
+
+def locked_course(user, level, pk):
+    # Serialize with training, then recheck access after waiting for the lock.
+    allowed = courses(user, level)
+    get_object_or_404(Project.objects.select_for_update(), pk=pk, pk__in=allowed.values("project_id"))
+    return get_object_or_404(allowed, project_id=pk)
 
 
 def configure(course, data, students, groups):
@@ -222,7 +300,8 @@ def change(request, user, level, data):
     org = user.active_organization
     action = data["action"]
     if action == "answer":
-        course = get_object_or_404(courses(user, level), project_id=data["project"], archived=False)
+        course = locked_course(user, level, data["project"])
+        require(not course.archived, "Сначала восстановите проект из архива.")
         save_answer(course, user, data)
         return
     if level == "student":
@@ -256,27 +335,65 @@ def change(request, user, level, data):
             name = data["title"].strip()
             labels, kind = data["labels"], data["kind"]
             require(type(kind) is int and kind in (0, 1, 2) and 3 <= len(name) <= 100)
-            require(isinstance(labels, list) and (1 if kind else 2) <= len(labels) <= 20
-                    and all(isinstance(s, str) and 1 <= len(s) <= 60 and s == s.strip() and
-                            s.isprintable() and not any(c in s for c in '<>$') for s in labels)
-                    and len(set(labels)) == len(labels), "Проверьте названия и число классов.")
+            check_schema(kind, labels)
             project = Project.objects.create(organization=org, created_by=user, title=name,
                 description=data.get("description", "")[:1500], is_published=True, label_config=config(kind, labels))
             course = Course(project=project, kind=kind, labels=labels)
         else:
-            course = get_object_or_404(courses(user, level), project_id=data["project"])
+            course = locked_course(user, level, data["project"])
+            require(not course.archived or action in ("archive", "delete_project"),
+                    "Сначала восстановите проект из архива.")
             project = course.project
         details = {"project": project.pk}
         if action in ("create", "configure"):
+            if action == "configure":
+                if "updatedAt" in data:
+                    require(data["updatedAt"] == project.updated_at.isoformat(), "Обновите настройки проекта.")
+                kind, labels = data.get("kind", course.kind), data.get("labels", course.labels)
+                check_schema(kind, labels)
+                if (kind, labels) != (course.kind, course.labels):
+                    require(data.get("updatedAt") == project.updated_at.isoformat(), "Обновите настройки проекта.")
+                    require(not Answer.objects.filter(task__project=project).exists() and not has_runs(project),
+                            "Есть разметка или эксперименты. Создайте новый проект из шаблона.")
+                    course.kind, course.labels = kind, labels
+                    project.label_config = config(kind, labels)
+                    project.save(update_fields=["label_config", "updated_at"])
+                    details["schema"] = "Изменены тип задачи или классы"
             configure(course, data, students, groups)
+        elif action == "edit_project":
+            require(set(data) == {"action", "project", "title", "description", "updatedAt"})
+            require(type(data["project"]) is int and isinstance(data["updatedAt"], str))
+            title, description = data["title"], data["description"]
+            require(isinstance(title, str) and 3 <= len(title.strip()) <= 100 and title.strip().isprintable(),
+                    "Введите название от 3 до 100 символов в одну строку.")
+            require(isinstance(description, str) and len(description) <= 1500
+                    and all(c.isprintable() or c in "\r\n\t" for c in description),
+                    "Проверьте описание. Допустимо до 1500 символов.")
+            require(project.updated_at.isoformat() == data["updatedAt"],
+                    "Проект уже изменён. Обновите страницу и проверьте данные перед сохранением.")
+            project.title, project.description = title.strip(), description.strip()
+            project.save(update_fields=["title", "description", "updated_at"], recalc=False)
         elif action == "archive":
             require(type(data["archived"]) is bool)
+            require(course.archived != data["archived"], "Статус изменился. Обновите страницу.")
+            if data["archived"]:
+                require(not any(run["state"] in dispatch.ACTIVE for _, run in
+                                dispatch.entries(ROOT, {str(project.pk)})), "Сначала завершите обучение.")
             course.archived = data["archived"]
             course.save(update_fields=["archived"])
+            project.save(update_fields=["updated_at"], recalc=False)
             details["archived"] = course.archived
+        elif action == "delete_project":
+            if level != "admin":
+                raise PermissionDenied
+            require(course.archived, "Сначала отправьте проект в архив.")
+            require(data.get("confirmation") == project.title and data.get("updatedAt") == project.updated_at.isoformat(),
+                    "Проверьте название и обновите страницу.")
+            reason = deletion_block(course)
+            require(not reason, reason)
+            details["title"] = project.title
+            project.delete()
         elif action in ("upload", "exclude"):
-            Project.objects.select_for_update().get(pk=project.pk)
-            require(not Course.objects.get(pk=course.pk).archived, "Проект в архиве.")
             if action == "upload":
                 report = upload(project, request.FILES.getlist("images"))
                 response["files"] = report
@@ -295,7 +412,6 @@ def change(request, user, level, data):
                 meta.save(update_fields=["excluded"])
                 details.update(task=task.pk, excluded=meta.excluded)
         elif action == "reset":
-            Project.objects.select_for_update().get(pk=project.pk)
             learner = get_object_or_404(assigned(course), pk=data["user"])
             base = ROOT / str(learner.pk) / str(project.pk)
             run = next((r for r in history(base) if r["id"] == data["run"]), None)

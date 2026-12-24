@@ -12,6 +12,25 @@ const stages = [
   ["results", "Результаты"],
 ];
 
+function ProjectTime({ value }: { value: string }) {
+  const date = new Date(value);
+  return <time dateTime={value} title={date.toLocaleString("ru-RU", { timeZoneName: "short" })}>
+    {date.toLocaleString("ru-RU")}
+  </time>;
+}
+
+export function ProjectMetadata({ course }: { course: Course }) {
+  const info = course.metadata;
+  if (!info) return null;
+  return <dl className="school-metadata" aria-label="Сведения о проекте">
+    <div><dt>Владелец</dt><dd>{info.owner || "Не указан"}</dd></div>
+    <div><dt>Дата создания</dt><dd><ProjectTime value={info.createdAt} /></dd></div>
+    <div><dt>Автор последней правки</dt><dd>{info.editedBy || "Нет данных"}</dd></div>
+    <div><dt>Дата изменения</dt><dd>{info.editedAt
+      ? <ProjectTime value={info.editedAt} /> : "Нет записей о правках"}</dd></div>
+  </dl>;
+}
+
 export function Workspace({ project, stage, url, course, save }: {
   project: APIProject; stage: string; url: string; course?: Course; save?: Save;
 }) {
@@ -53,6 +72,7 @@ export function Workspace({ project, stage, url, course, save }: {
   return (
     <section className="vl-work">
       <h2>{project.title}</h2>
+      {course && <ProjectMetadata course={course} />}
       <nav aria-label="Этапы проекта">
         {stages.map(([id, title], i) => (
           <Link key={id} to={path(id)} aria-current={active === id ? "step" : undefined}>
@@ -69,7 +89,7 @@ export function Workspace({ project, stage, url, course, save }: {
           <div><dt>Осталось</dt><dd>{Math.max(0, total - done)}</dd></div>
         </dl>
         {course && save ? <>
-          <p>{course.description}</p>
+          <p className="school-description">{course.description}</p>
           <StudentEditor course={course} save={save} />
         </> : <>
         <p>{!total ? "Загрузите изображения и настройте классы разметки." :

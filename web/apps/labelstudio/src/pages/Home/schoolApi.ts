@@ -8,6 +8,7 @@ export type Course = Group & {
   kind: number; labels: string[]; description: string; groups: number[];
   tasks: number[]; done: number; channels: number; blocks: number; epochs: number;
   smallSample: number; imbalance: number;
+  metadata?: { owner: string | null; createdAt: string; editedAt: string | null; editedBy: string | null };
   archived: boolean; template: Draft; progress?: Progress[];
 };
 export type Dashboard = {

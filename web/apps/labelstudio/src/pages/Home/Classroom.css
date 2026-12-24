@@ -35,3 +35,40 @@
 .school .vl-data .vl-caution { color: #854609; background: #fff5db; padding: 10px; border-radius: 8px; }
 .school .vl-class-count { display: grid; grid-template-columns: minmax(70px, 30%) 1fr auto; align-items: center; gap: 12px; margin: 8px 0; }
 .school .vl-class-count progress { width: 100%; min-width: 0; margin: 0; accent-color: #5147df; }
+
+.school .school-description { white-space: pre-wrap; overflow-wrap: anywhere; }
+.school .school-project-edit { padding: 18px; border: 1px solid var(--line); border-radius: 14px; margin: 18px 0; }
+.school .school-project-edit label { display: block; margin: 14px 0 4px; }
+.school-delete { margin: 16px 0; border: 1px solid #e8bbc1; border-radius: 12px; padding: 14px; }
+.school-delete summary { cursor: pointer; color: #962929; font-weight: 600; }
+.school-delete button:not(:disabled) { background: #962929; color: white; }
+.school form > fieldset input { display: block; width: 100%; }
+.school form > fieldset { max-height: none; overflow: visible; }
+.school form > label textarea {
+  display: block; width: 100%; margin-top: 6px; padding: 10px 16px; resize: vertical;
+  font: inherit; color: #263355; border: 1px solid var(--line); border-radius: 9px; box-sizing: border-box;
+}
+.school-project-edit small { color: var(--muted); }
+.school-project-edit label:has([aria-invalid="true"]) + small { color: #962929; }
+.school-project-edit .vl-line { margin-top: 18px; }
+
+.school dl.school-metadata {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 20px;
+  margin-top: 16px; padding: 14px 16px; border-radius: 12px; background: #f4f6fb;
+}
+.school dl.school-metadata div { padding: 0; min-width: 0; }
+.school .school-metadata dt { font-size: 13px; }
+.school .school-metadata dd { font-size: 15px; margin: 2px 0 0; overflow-wrap: anywhere; }
+.school .school-metadata time { font-variant-numeric: tabular-nums; }
+@media (max-width: 520px) {
+  .school dl.school-metadata { grid-template-columns: 1fr; gap: 8px; }
+}
+
+.school .school-stats { margin: 22px 0; }
+.school .school-stats dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 138px), 1fr)); margin-bottom: 14px; }
+.school .school-stats dl div { padding: 12px 14px; }
+.school .school-stats dt { font-size: 13px; }
+.school .school-stats dd { font-size: 24px; font-variant-numeric: tabular-nums; }
+.school .school-stats .vl-line { gap: 4px 12px; }
+.school .school-stats span { color: var(--muted); font-size: 14px; }
+.school .school-stats progress { display: block; margin: 8px 0 0; }
