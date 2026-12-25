@@ -200,7 +200,7 @@ def experiments(request, project_id):
                 if not dispatch.cancel(ROOT, base / active["id"]):
                     return error("Эксперимент уже завершён.", 409)
                 return JsonResponse({"runs": history(base)})
-            validate(data)
+            data = validate(data)
             key = request.headers.get("Idempotency-Key", "")
             if len(key) > 128:
                 return error("Слишком длинный ключ запуска.")
@@ -208,7 +208,7 @@ def experiments(request, project_id):
             if digest:
                 previous = next((r for r in runs if r.get("requestHash") == digest), None)
                 if previous:
-                    if previous["config"] != data:
+                    if validate(previous["config"]) != data:
                         return error("Ключ запуска уже использован для другой конфигурации.", 409)
                     return JsonResponse({"runs": runs})
                 archived = ROOT / "archive" / str(owner.pk) / str(project.pk)

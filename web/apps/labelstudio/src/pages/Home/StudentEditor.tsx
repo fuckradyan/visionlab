@@ -154,11 +154,11 @@ export function StudentEditor({ course, save, learner }: { course: Course; save:
           <label>Y · точка {i+1}<input key={y} name="y" type="number" min="0" max="100" step="any" required defaultValue={y} /></label>
           <button type="submit" disabled={busy}>{selected < 0 ? "Добавить точку" : "Применить точку " + (i+1)}</button>
         </form>)}
-      <p role="status">{selected < 0 ? "Поставлено точек — " + points.length : "Редактирование области " + (selected+1)}</p>
+      {selected >= 0 && <p role="status">Редактирование области {selected+1}</p>}
     </details>}
     <div className="school-picture" onClick={mark} style={{ touchAction: selected >= 0 ? "none" : "auto" }}>
       <img key={task} src={"/visionlab/school/" + course.id + "/images/" + task + "/"} alt={"Задание " + (index+1)} draggable={false} />
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" onPointerMove={adjust}
+      <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" onPointerMove={adjust}
         onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}
         onLostPointerCapture={() => { drag.current = null; }}>
         {selected >= 0 && items[selected] && <g className="vl-edit-region">
@@ -176,11 +176,21 @@ export function StudentEditor({ course, save, learner }: { course: Course; save:
         {points.map(([x,y],i) => <circle key={i} cx={x} cy={y} r=".9" fill="#f08c22" />)}
       </svg>
     </div>
+    {!learner && course.kind !== 0 && <span role="status" className="vl-point-status">
+      {points.length > 0 && `Точек — ${points.length}. Последняя точка X ${Number(points[points.length - 1][0].toFixed(4))}%, Y ${Number(points[points.length - 1][1].toFixed(4))}%`}
+    </span>}
     {!learner && !course.kind && <div className="vl-line">{course.labels.map(name =>
       <button key={name} disabled={busy} aria-pressed={items[0]?.value.choices[0] === name} className={items[0]?.value.choices[0] === name ? "vl-primary" : ""}
         onClick={() => { setTaskId(task); setEdits([{ type: tag, value: { choices: [name] } }]); setMessage(""); }}>{name}</button>)}</div>}
     {items.map((item, i) => <div key={i} className="vl-line school-row">
       <span>{i+1}. {item.value[tag][0]}</span>
+      {course.kind !== 0 && <details className="vl-coordinates">
+        <summary>Координаты области {i+1}</summary>
+        <ol>
+          {anchors(item.value).map(([x, y], vertex) =>
+            <li key={vertex}>X {Number(x.toFixed(4))}%, Y {Number(y.toFixed(4))}%</li>)}
+        </ol>
+      </details>}
       {!learner && course.kind !== 0 && (selected === i ?
         <select aria-label={"Класс области " + (i+1)} disabled={busy} value={item.value[tag][0]}
           onChange={e => setEdits(items.map((it, n) => n === i ? { ...it, value: { ...it.value, [tag]: [e.target.value] } } : it))}>

@@ -71,4 +71,10 @@
 .school .school-stats dd { font-size: 24px; font-variant-numeric: tabular-nums; }
 .school .school-stats .vl-line { gap: 4px 12px; }
 .school .school-stats span { color: var(--muted); font-size: 14px; }
+.school .school-monitor dl { grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr)); }
+.school .school-monitor dd { font-size: 19px; margin-bottom: 8px; overflow-wrap: anywhere; }
+.school .school-monitor strong { display: block; color: #962929; margin-top: 8px; }
+.school .school-monitor details { border-block: 1px solid var(--line); padding-block: 14px; overflow-x: auto; }
+.school .school-monitor code { overflow-wrap: anywhere; }
+.school .school-monitor table { min-width: 430px; }
 .school .school-stats progress { display: block; margin: 8px 0 0; }

@@ -32,6 +32,64 @@ class TrainingTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             jobs.check_counts([{"label": "a"}, {"label": "b"}])
 
+    def test_schema_and_dimensions(self):
+        self.assertEqual(jobs.validate(self.config)["schema_version"], 1)
+        for version in (0, 2, True, "1", None):
+            with self.assertRaises(ValueError):
+                jobs.validate(dict(self.config, schema_version=version))
+        x, y = torch.zeros(2, 3, 32, 32), torch.zeros(2)
+        with self.assertRaisesRegex(ValueError, "выхода"):
+            worker.check_dimensions(worker.network(self.config, 3), x, y, self.config, 2)
+        with self.assertRaisesRegex(ValueError, "входных"):
+            worker.check_dimensions(worker.network(self.config, 2), x[:, :, :16], y, self.config, 2)
+
+    def test_split_integrity(self):
+        rows = [dict(task=i, sha256=str(i), label=str(i % 2)) for i in range(17)]
+        parts = jobs.split_rows(rows, 0)
+        self.assertEqual(parts, jobs.split_rows(rows, 0))
+        report = jobs.dataset_report(rows, parts, 0)
+        self.assertTrue(all(min(counts.values()) > 0 for counts in report["counts"].values()))
+        swapped = dict(parts, test=parts["validation"], validation=parts["test"])
+        self.assertNotEqual(report["version"], jobs.dataset_report(rows, swapped, 0)["version"])
+        with self.assertRaises(ValueError):
+            jobs.dataset_report(rows, dict(parts, test=parts["validation"]), 0)
+        for field in ("task", "sha256"):
+            duplicate = [dict(row) for row in rows]
+            duplicate[0][field] = duplicate[1][field]
+            with self.assertRaises(ValueError):
+                jobs.dataset_report(duplicate, parts, 0)
+
+    def test_repeat_training(self):
+        for kind in range(3):
+            with self.subTest(kind=kind), tempfile.TemporaryDirectory() as tmp:
+                runs = []
+                for number in ("1", "2"):
+                    folder = Path(tmp) / "1" / "1" / number
+                    folder.mkdir(parents=True)
+                    jobs.write(folder / "status.json", {"config": dict(self.config, task=kind), "state": "queued"})
+                    dispatch.run_next(Path(tmp), worker.train)
+                    status = jobs.read(folder / "status.json")
+                    self.assertEqual(status["state"], "done", status.get("error"))
+                    snapshot = jobs.read(folder / "snapshot.json")
+                    saved = torch.load(folder / "model.pt", weights_only=True)
+                    for key in ("config", "dimensions", "training", "metricVersion", "classes"):
+                        self.assertEqual(snapshot[key], saved[key])
+                        self.assertEqual(saved[key], status[key])
+                    self.assertEqual(saved["datasetVersion"], status["dataset"]["version"])
+                    best = max(status["metrics"], key=lambda m: (m["accuracy"], -m["loss"]))
+                    self.assertEqual(saved["epoch"], best["epoch"])
+                    self.assertEqual(sorted(sum(snapshot["split"].values(), [])), list(range(120)))
+                    runs.append((status, snapshot, saved["weights"]))
+                for key in ("metrics", "best", "testLoss", "testAccuracy", "secondary", "dataset"):
+                    self.assertEqual(runs[0][0][key], runs[1][0][key])
+                self.assertEqual(runs[0][1]["split"], runs[1][1]["split"])
+                for key, tensor in runs[0][2].items():
+                    self.assertTrue(torch.equal(tensor, runs[1][2][key]), key)
+                with self.assertRaisesRegex(ValueError, "Снимок"):
+                    worker.save_snapshot(folder, dict(status, metricVersion="changed"),
+                                         snapshot["images"], snapshot["split"])
+                self.assertEqual(jobs.read(folder / "snapshot.json"), snapshot)
+
     def test_choices(self):
         label = {"type": "choices", "value": {"choices": ["circle"]}}
         self.assertEqual(jobs.choice([[label, {"type": "polygonlabels"}]]), "circle")
@@ -47,6 +105,11 @@ class TrainingTests(unittest.TestCase):
         self.assertEqual(spatial.detection_metrics([[]], rows, ["a"]), (0., 0.))
         self.assertEqual(spatial.detection_metrics([[hit, miss]], rows, ["a"]), (0.5, 1.))
         self.assertEqual(spatial.detection_metrics([[dict(hit, score=0.2)]], rows, ["a"]), (1., 0.))
+        # A second detection of the same target must not earn a second hit.
+        pair = [{"objects": [obj]}, {"objects": [obj]}]
+        ap, recall = spatial.detection_metrics([[hit, hit], []], pair, ["a"])
+        self.assertAlmostEqual(ap, 51 / 101)
+        self.assertEqual(recall, 0.5)
         y = torch.tensor([[[1, 1], [0, 0]]])
         logits = torch.tensor([[[[0, 1], [1, 1]], [[1, 0], [0, 0]]]])
         iou, dice = spatial.score(logits, y, 2, [], ["a"])
@@ -158,6 +221,20 @@ class TrainingTests(unittest.TestCase):
             self.assertTrue(all(math.isfinite(m["trainLoss"]) and m["trainLoss"] > 0 for m in result["metrics"]))
             self.assertEqual(result["sizes"], dict(train=72, validation=24, test=24))
             self.assertTrue((folder / "model.pt").is_file())
+            # Recompute accuracy and cross entropy independently from the saved checkpoint.
+            saved = torch.load(folder / "model.pt", weights_only=True)
+            model = worker.network(saved["config"], len(saved["classes"]))
+            model.load_state_dict(saved["weights"])
+            model.eval()
+            snap = jobs.read(folder / "snapshot.json")
+            x, y, _, _ = worker.dataset(folder, snap["images"])
+            ids = snap["split"]["test"]
+            with torch.no_grad():
+                probs = model(x[ids]).softmax(1).tolist()
+            labels = y[ids].tolist()
+            correct = sum(row.index(max(row)) == label for row, label in zip(probs, labels))
+            self.assertAlmostEqual(result["testAccuracy"], correct / len(ids), places=6)
+            self.assertAlmostEqual(result["testLoss"], -sum(math.log(p[k]) for p, k in zip(probs, labels)) / len(ids), places=5)
             prediction = worker.predict(folder, folder / "0.img")
             self.assertAlmostEqual(sum(item["score"] for item in prediction["items"]), 1, places=5)
             weights = folder / "model.pt"
@@ -175,6 +252,12 @@ class TrainingTests(unittest.TestCase):
             self.assertEqual(samples[0]["expected"], snapshot["images"][samples[0]["number"]-1]["label"])
             indices = sum(snapshot["split"].values(), [])
             self.assertEqual(sorted(indices), list(range(120)))
+            original = folder
+            folder = folder.parent / "2"
+            folder.mkdir()
+            path = folder / "status.json"
+            for image in original.glob("*.img"):
+                (folder / image.name).write_bytes(image.read_bytes())
             self.config.update(source="project", epochs=1, widths=[16]*5)
             jobs.write(folder / "rows.json", snapshot["images"])
             repeat = run()

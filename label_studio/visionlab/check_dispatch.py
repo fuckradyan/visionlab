@@ -12,7 +12,55 @@ from pathlib import Path
 from unittest.mock import patch
 
 import dispatch
+import monitor
 from jobs import read, transition, write
+
+
+class MonitoringTests(unittest.TestCase):
+    def test_container_samples(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(monitor, "CGROUP", Path(tmp)):
+            root = Path(tmp)
+            self.assertIsNone(monitor.counter())
+            self.assertIsNone(monitor.resources(3, None, None)["memory"])
+            (root / "cpu.max").write_text("150000 100000")
+            (root / "memory.max").write_text("max")
+            (root / "memory.current").write_text("1024")
+            (root / "cpu.stat").write_text("usage_usec 2500000")
+            sample = monitor.resources(3, monitor.counter(), (1, 1000000))
+            self.assertEqual(sample, dict(timestamp=3, cpu=0.75, cpuLimit=1.5, memory=1024, memoryLimit=None))
+            monitor.publish(root, None)
+            self.assertEqual(monitor.trainer_sample(root)["memory"], 1024)
+            for bad in (sample, {"timestamp": "bad"}, {"timestamp": time.time(), "cpu": -1}):
+                write(root / "resources.json", bad)
+                self.assertIsNone(monitor.trainer_sample(root))
+
+    def test_failure_scope(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for i in range(13):
+                folder = root / "1" / ("2" if i == 12 else "1") / str(i)
+                folder.mkdir(parents=True)
+                write(folder / "status.json", {"state": "failed", "finished": i,
+                                              "requestId": "id-" + str(i), "error": "private"})
+            failures = dispatch.stats(root, {"1"})["failures"]
+            self.assertEqual(len(failures), 10)
+            self.assertEqual(failures[0]["requestId"], "id-11")
+            self.assertNotIn("private", str(failures))
+
+    def test_http_metrics(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(monitor, "DB", Path(tmp) / "http.db"):
+            root = Path(tmp)
+            with patch.object(monitor.time, "time", return_value=time.time() - 301):
+                monitor.record(1, 503, 500, "school", "expired")
+            for i in range(1, 21):
+                monitor.record(1, 500 if i == 20 else 403 if i == 19 else 200, i, "school", str(i))
+            http = monitor.overview(root, 1)["http"]
+            self.assertEqual([http[k] for k in ("count", "failed", "rejected", "p95", "errorRate")],
+                             [20, 1, 1, 19, 5])
+            self.assertEqual([e["requestId"] for e in http["errors"]], ["20", "19"])
+            with patch.object(monitor, "CAP", 2):
+                monitor.record(1, 200, 1, "school", "last")
+                self.assertTrue(monitor.overview(root, 1)["http"]["capped"])
 
 
 def pause_training(folder, status):

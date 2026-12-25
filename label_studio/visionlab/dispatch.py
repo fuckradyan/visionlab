@@ -88,14 +88,19 @@ def online(root):
 def stats(root, projects):
     counts = dict(queued=0, preparing=0, running=0, stopping=0, failed=0, invalid=0, retries=0)
     oldest = 0
+    failures = []
     for folder, status in entries(root, projects):
         state = status["state"]
         if state in counts:
             counts[state] += 1
         counts["retries"] += max(0, status.get("attempt", 1) - 1)
+        if state == "failed" and type(status.get("finished")) is int:
+            failures.append(dict(timestamp=status["finished"], job=folder.name, project=folder.parent.name,
+                                 requestId=status.get("requestId") or folder.name))
         if state == "queued":
             oldest = max(oldest, int(time.time()) - status.get("started", int(time.time())))
-    return dict(counts, oldest=oldest, heartbeat=age(root), limits=limits())
+    failures.sort(key=lambda item: item["timestamp"], reverse=True)
+    return dict(counts, oldest=oldest, heartbeat=age(root), limits=limits(), failures=failures[:10])
 
 
 def finish(folder, status, state, *, reason=None):

@@ -265,10 +265,75 @@ function Manage({ course, save, edit, refresh, admin, onDeleted }) {
   </section>;
 }
 
-function Administration({ data, save }) {
+function ResourceMonitor({ data, refresh, refreshing }) {
+  const { api, trainer, disk, http } = data.monitor;
+  const format = (n, unit = "") => n == null ? "—" : n.toLocaleString("ru-RU") + unit;
+  const memory = n => n == null ? "—" : format(Math.round(n / 2 ** 20), " МиБ");
+  const space = n => format(Math.round(n / 2 ** 30 * 10) / 10, " ГиБ");
+  const clock = t => new Date(t * 1000).toLocaleTimeString("ru-RU");
+  const errors = [...(http?.errors ?? []), ...(data.queue?.failures ?? [])]
+    .sort((a, b) => b.timestamp - a.timestamp);
+  return <section className="school-stats vl-report school-monitor" aria-label="Мониторинг стенда">
+    <div className="vl-line">
+      <h3>Мониторинг стенда</h3>
+      <button type="button" disabled={refreshing} onClick={refresh}>{refreshing ? "Обновление…" : "Обновить показатели"}</button>
+    </div>
+    <p>Замер в {clock(api.timestamp)} · Обновление каждые 20 с · Обучение на CPU, GPU не используется.</p>
+    <dl>
+      {[[ "API", api ], [ "Обучение", trainer ]].map(([label, sample]) =>
+        <div key={label}>
+          <dt>{label} · CPU, ядер</dt>
+          <dd>{format(sample?.cpu)}{sample?.cpuLimit != null && " из " + format(sample.cpuLimit)}</dd>
+          <dt>Память</dt>
+          <dd>{memory(sample?.memory)}{sample?.memoryLimit != null && " из " + memory(sample.memoryLimit)}
+          {sample?.memoryLimit > 0 && sample.memory != null &&
+            <progress aria-label={"Память · " + label} max={sample.memoryLimit} value={sample.memory} />}
+          {sample?.memoryLimit > 0 && sample.memory >= sample.memoryLimit * 0.9 && <strong>Занято не менее 90% памяти</strong>}
+          </dd>
+        </div>)}
+      <div>
+        <dt>Диск экспериментов · свободно</dt>
+        <dd>{disk ? space(disk.free) : "—"}</dd>
+        {disk?.total > 0 && <>
+          <dt>Общий объём</dt><dd>{space(disk.total)}
+          <progress aria-label="Занято на диске" max={disk.total} value={disk.total - disk.free} />
+          {disk.free < disk.total * 0.1 && <strong>Свободно меньше 10%</strong>}
+          </dd>
+        </>}
+      </div>
+    </dl>
+    {(!data.online || !trainer) && <p role="status">{data.online ? "Нет свежих данных о ресурсах обучения." : "Сервис обучения недоступен."}</p>}
+    <h3>API за последние 5 минут</h3>
+    {http ? <>
+      <dl>
+        <div><dt>Запросы</dt><dd>{format(http.count)}</dd></div>
+        <div><dt>Задержка p95</dt><dd>{format(http.p95, " мс")}</dd></div>
+        <div><dt>Ответы 4xx</dt><dd>{http.rejected}</dd></div>
+        <div><dt>Ошибки 5xx</dt><dd>{http.failed} · {format(http.errorRate, "%")}</dd></div>
+      </dl>
+      {http.capped && <p>Показаны последние 10 000 запросов.</p>}
+    </> : <p role="status">Статистика API временно недоступна.</p>}
+    <details>
+      <summary>Журнал ошибок организации · {errors.length}</summary>
+      <p>До 10 ответов API с кодом 4xx или 5xx за 5 минут и до 10 последних сбоев обучения. Идентификатор запроса связывает событие с журналом Docker.</p>
+      {!errors.length ? <p>Ошибок нет.</p> : <table>
+        <thead><tr><th>Время</th><th>Событие</th><th>Идентификатор запроса</th></tr></thead>
+        <tbody>{errors.map(e => <tr key={e.job ?? e.requestId}>
+          <td>{new Date(e.timestamp * 1000).toLocaleString("ru-RU")}</td>
+          <td>{e.job ? "Проект № " + e.project + " · сбой задания " + e.job : "HTTP " + e.code + " · " + (e.route || "API")}</td>
+          <td><code>{e.requestId}</code></td>
+        </tr>)}</tbody>
+      </table>}
+    </details>
+  </section>;
+}
+
+function Administration({ data, save, refresh, refreshing }) {
   const q = data.queue;
   return <section>
-    <h2>Пользователи и роли</h2>
+    <h2>Пользователи и журнал</h2>
+    {data.monitor && <ResourceMonitor data={data} refresh={refresh} refreshing={refreshing} />}
+    <h3>Пользователи и роли</h3>
     <p>Новые участники становятся учениками. Для проверки с другого аккаунта откройте
       {" "}<code>{window.location.origin}/user/signup/</code> в приватном окне.
       После регистрации обновите список и назначьте преподавателя или добавьте ученика в группу.</p>
@@ -350,7 +415,7 @@ export function Classroom() {
     </nav>
     {message && <div role="alert">{message} <button onClick={() => setMessage("")}>Закрыть</button></div>}
     {busy && <div role="status">Сохранение…</div>}
-    {panel === "admin" && view === "admin" ? <Administration data={data} save={save} /> :
+    {panel === "admin" && view === "admin" ? <Administration data={data} save={save} refresh={() => query.refetch()} refreshing={query.isFetching} /> :
       panel === "groups" && !student ? <Groups data={data} save={save} /> :
       panel === "new" && !student ? <Settings data={data} save={save} close={() => history.push(base)} /> :
       panel === "edit" && !student && course && course.id === id && !course.archived ? <Settings key={course.id} data={data} course={course} save={save} close={() => history.push(url)} /> :

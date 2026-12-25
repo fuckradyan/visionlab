@@ -18,7 +18,7 @@ from projects.models import Project
 from tasks.models import Task
 from users.models import User
 
-from . import dispatch
+from . import dispatch, monitor
 from .jobs import ROOT, choice, regions, validate
 from .models import DatasetImage, Answer, Cohort, Course, SchoolEvent, Teacher
 from .policy import courses, limits, role
@@ -76,6 +76,7 @@ def dashboard(user, level):
                                    "students": list(group.students.values_list("pk", flat=True))})
     if level == "admin":
         data["online"] = dispatch.online(ROOT)
+        data["monitor"] = monitor.overview(ROOT, org.pk)
         data["events"] = list(SchoolEvent.objects.filter(organization=org).order_by("-pk").values(
             "action", "actor__email", "details", "created")[:20])
     visible = list(courses(user, level).select_related("project__created_by").order_by("archived", "-pk"))
@@ -193,7 +194,7 @@ def configure(course, data, students, groups):
     template = data.get("template")
     require(isinstance(template, dict))
     draft = {**template, "source": "project", "task": course.kind}
-    validate(draft)
+    draft = validate(draft)
     course.template = {k: v for k, v in draft.items() if k != "source"}
     limits(course, draft)
     course.save()

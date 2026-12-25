@@ -8,7 +8,7 @@ RUN pip install --no-cache-dir setuptools==84.2.1 && pip check
 RUN useradd --uid 1001 --gid 0 --create-home --shell /usr/sbin/nologin visionlab \
     && mkdir /vision-jobs && chown visionlab:0 /vision-jobs
 ENV HOME=/home/visionlab
-COPY dispatch.py check_dispatch.py jobs.py spatial.py worker.py check_training.py ./
+COPY monitor.py dispatch.py check_dispatch.py jobs.py spatial.py worker.py check_training.py ./
 USER visionlab:0
 RUN python -c "import getpass, os, pwd; assert os.getuid() == 1001 and pwd.getpwuid(os.getuid()).pw_name == getpass.getuser() == 'visionlab' and os.access('/vision-jobs', os.W_OK)"
 RUN python check_dispatch.py -v

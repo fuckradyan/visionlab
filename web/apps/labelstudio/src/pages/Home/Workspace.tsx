@@ -55,7 +55,7 @@ export function Workspace({ project, stage, url, course, save }: {
   const path = (id: string) => url + "&stage=" + id;
 
   function update(change: Partial<Draft>) {
-    const next = { ...draft, ...change };
+    const next = { ...draft, ...change, schema_version: 1 };
     setDraft(next);
     if (!validDraft(next) || next.epochs > maxEpochs) {
       setStatus("Укажите целое число эпох от 1 до " + maxEpochs + ". Изменения пока не сохранены.");
@@ -155,7 +155,8 @@ export function Workspace({ project, stage, url, course, save }: {
       </>}
       {active === "results" && <>
         <h3>Результаты экспериментов</h3>
-        <Experiments project={project.id} draft={draft} results />
+        <Experiments project={project.id} draft={draft} results course={course} restore={update} />
+        {status && <p role="status">{status} · <Link to={path("model")}>Открыть модель</Link></p>}
       </>}
       {(active === "model" || active === "train") &&
         <p id="vl-draft-status" role="status">{status || "Изменения сохраняются в этом браузере. "}</p>}

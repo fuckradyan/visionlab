@@ -21,6 +21,12 @@ def inventory():
         if not license_id or len(license_id) > 160 or license_id.strip().lower() == "unknown":
             license_id = " OR ".join(c.split(" :: ")[-1] for c in meta.get_all("Classifier", [])
                                     if c.startswith("License :: ") and c.count(" :: ") > 1)
+        if not license_id:
+            for file in package.files or []:
+                if str(file).endswith(".dist-info/licenses/LICENSE"):
+                    text = " ".join(file.locate().read_text(encoding="utf8", errors="replace").split())
+                    if text.startswith("Apache License Version 2.0, January 2004"):
+                        license_id = "Apache-2.0"
         issues = []
         for spec in package.requires or []:
             req = Requirement(spec)

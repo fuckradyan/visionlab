@@ -41,6 +41,7 @@ RUN --mount=type=cache,target=/root/.bun/install/cache,id=bun-install-cache-lso,
     bun install --frozen-lockfile --prefer-offline
 
 COPY web ./
+RUN bun visionlab-inventory.mjs
 # Target path for django-manifest-plugin → label_studio/core/static/js/manifest.json (collectstatic input).
 RUN mkdir -p /label-studio/label_studio/core/static/js
 COPY pyproject.toml ../pyproject.toml
@@ -236,6 +237,7 @@ COPY --chown=1001:0 deploy/default.conf /etc/nginx/nginx.conf
 COPY --chown=1001:0 LICENSE LICENSE
 COPY --chown=1001:0 NOTICE NOTICE
 COPY --chown=1001:0 licenses licenses
+COPY --from=frontend-builder /tmp/frontend*.json ./licenses/
 COPY --chown=1001:0 deploy deploy
 
 # Git on Windows can check out symlinks as files containing the relative target.

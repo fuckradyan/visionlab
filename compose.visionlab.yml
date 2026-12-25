@@ -4,14 +4,24 @@ x-queue: &queue
   VISIONLAB_USER_LIMIT: "${VISIONLAB_USER_LIMIT:-1}"
   VISIONLAB_ATTEMPTS_LIMIT: "${VISIONLAB_ATTEMPTS_LIMIT:-2}"
 
+x-visionlab-logs: &visionlab-logs
+  driver: local
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
+  nginx:
+    logging: *visionlab-logs
   app:
+    logging: *visionlab-logs
     environment:
       <<: *queue
       VISIONLAB_CLASSROOM: '1'
     volumes:
       - experiments:/vision-jobs
   trainer:
+    logging: *visionlab-logs
     build: ./label_studio/visionlab
     environment:
       <<: *queue

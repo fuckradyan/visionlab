@@ -9,10 +9,19 @@ from uuid import uuid4
 
 ROOT = Path(os.environ.get("VISIONLAB_ROOT", "/vision-jobs"))
 SEED = 254311
+SCHEMA_VERSION = 1
 
 
 def dataset_report(rows, splits, task):
     """Fingerprint model inputs, targets and split, independently of model parameters."""
+    indices = [i for part in splits.values() for i in part]
+    if (set(splits) != {"train", "validation", "test"} or not all(splits.values())
+            or sorted(indices) != list(range(len(rows)))):
+        raise ValueError("Разбиение должно покрывать весь набор без пересечений.")
+    for key in ("task", "sha256", "original_sha256"):
+        values = [row[key] for row in rows if key in row]
+        if len(set(values)) != len(values):
+            raise ValueError("В выборках обнаружены повторяющиеся изображения.")
     names = [{r["label"]} if not task else {o["label"] for o in r["objects"]} for r in rows]
     counts = {name: {part: sum(name in names[i] for i in ids) for part, ids in splits.items()}
               for name in sorted(set().union(*names))}
@@ -85,8 +94,11 @@ def open_model(folder, status):
 
 
 def validate(data):
-    if not isinstance(data, dict) or set(data) - {"size"} != {"task", "widths", "epochs", "activation", "source"}:
+    if not isinstance(data, dict) or set(data) - {"size", "schema_version"} != {"task", "widths", "epochs", "activation", "source"}:
         raise ValueError("Неверный формат параметров.")
+    version = data.get("schema_version", SCHEMA_VERSION)
+    if type(version) is not int or version != SCHEMA_VERSION:
+        raise ValueError("Неподдерживаемая версия конфигурации модели.")
     widths = data["widths"]
     task = data["task"]
     if type(task) is not int or task not in (0, 1, 2):
@@ -101,6 +113,8 @@ def validate(data):
         raise ValueError("Проверьте число слоёв и каналов.")
     if type(data["epochs"]) is not int or not 1 <= data["epochs"] <= 50:
         raise ValueError("Укажите от 1 до 50 эпох.")
+    # Unversioned configurations from earlier releases use the same schema.
+    return {**data, "schema_version": version}
 
 
 def choice(results):

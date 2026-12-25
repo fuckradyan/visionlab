@@ -28,6 +28,8 @@ type Run = {
   classes?: string[];
   metrics: { epoch: number; loss: number; trainLoss?: number; accuracy: number; secondary?: number | null }[];
   metricVersion?: string;
+  dimensions?: { input: number[]; output: number[] };
+  environment?: { python: string; numpy: string; pillow: string; device: string; threads: number };
   artifact?: { size: number; sha256: string };
   torchVersion?: string;
   trainerSha256?: string;
@@ -122,12 +124,17 @@ function Compare({ run, runs }: { run: Run; runs: Run[] }) {
   const others = runs.filter(r => r.id !== run.id && r.state === "done" && r.config.task === run.config.task);
   const other = others.find(r => r.id === id);
   if (!others.length) return <p>Для сравнения завершите ещё один эксперимент с тем же типом задачи.</p>;
-  const compatible = !!other && !!run.dataset && run.dataset.version === other.dataset?.version &&
-    (run.metricVersion === other.metricVersion || run.config.task === 0) && imageSize(run) === imageSize(other);
+  const compatible = !!other && !!run.dataset?.version && run.dataset.version === other.dataset?.version &&
+    !!run.metricVersion && run.metricVersion === other.metricVersion && run.dataset.seed === other.dataset?.seed && imageSize(run) === imageSize(other);
   const rows: [string, (r: Run) => string][] = [
     ["Запуск", r => date(r.started)], ["Источник", sourceName],
     ["Версия данных", r => r.dataset?.version.slice(0, 12) ?? "Нет сведений"],
     ["Размер входа", r => imageSize(r) + " × " + imageSize(r)], ["Метрика", metric],
+    ["Версия метрики", r => r.metricVersion ?? "Нет сведений"],
+    ["Версия схемы", r => String(r.config.schema_version ?? "Старая запись")],
+    ["Seed обучения", r => String(r.training?.seed ?? "—")],
+    ["Оптимизатор", r => r.training ? `${r.training.optimizer} · ${r.training.lr}` : "—"],
+    ["Размер пакета", r => String(r.training?.batchSize ?? "—")],
     ["Каналы", r => r.config.widths.join(" → ")], ["Активация", r => r.config.activation],
     ["Эпохи", r => String(r.config.epochs)], ["Лучшая эпоха", r => String(r.best ?? "—")],
   ];
@@ -180,7 +187,20 @@ function Chart({ values, metric, label }: { values: number[]; metric?: string; l
   );
 }
 
-export function Experiments({ project, draft, results, course, learner, save }: {
+function RestoreConfig({ config, course, restore }: {
+  config: Draft; course?: Course; restore: (value: Draft) => void;
+}) {
+  const { task, widths, activation, epochs, size } = config;
+  const allowed = validDraft(config) && (!course || (task === course.kind && epochs <= course.epochs &&
+    widths.length <= course.blocks && Math.max(...widths) <= course.channels && (size ?? 48) <= (course.template.size ?? 48)));
+  if (!allowed) return <p>Параметры несовместимы с текущей схемой или ограничениями проекта.</p>;
+  return <button type="button" onClick={() => restore({ task, widths, activation, epochs, size, schema_version: 1 })}>
+    Восстановить параметры в черновик
+  </button>;
+}
+
+export function Experiments({ project, draft, results, course, learner, save, restore }: {
+  restore?: (value: Draft) => void;
   project: number; draft: Draft; results: boolean; course?: Course; learner?: number; save?: Save;
 }) {
   const url = "/visionlab/projects/" + project + "/experiments/";
@@ -245,7 +265,7 @@ export function Experiments({ project, draft, results, course, learner, save }: 
         ) : (
           <button type="button" className="vl-primary"
             disabled={sending || !query.data || !validDraft(draft) || (!!course && (quality.isFetching || quality.isError || !quality.data || !!quality.data.errors.length || draft.epochs > course.epochs || !course.tasks.length || course.done !== course.tasks.length))}
-            onClick={() => send({ ...draft, source })}>{sending ? "Подготовка…" : "Начать обучение"}</button>
+            onClick={() => send({ ...draft, source, schema_version: 1 })}>{sending ? "Подготовка…" : "Начать обучение"}</button>
         )}
         {error && <p role="alert">{error}</p>}
       </>}
@@ -304,9 +324,16 @@ export function Experiments({ project, draft, results, course, learner, save }: 
             ? "Recall показывает долю найденных объектов при уверенности от 40% и IoU от 0,5. mAP оценивает качество поиска по классам."
             : "IoU и Dice показывают совпадение масок модели с эталоном. Фон исключён из среднего."}</p>}
           {results && run.examples && <TestExamples key={run.id} url={url + "?examples=" + run.id + (learner ? "&learner=" + learner : "")} />}
+          {results && restore && <RestoreConfig config={run.config} course={course} restore={restore} />}
           {results && <Compare key={run.id} run={run} runs={runs} />}
           {results && run.artifact && <details className="vl-report">
             <summary>Параметры обучения и файл модели</summary>
+            <p>Версия схемы — {run.config.schema_version ?? "не указана"} · Версия метрики — {run.metricVersion ?? "не указана"}</p>
+            {run.dimensions && <p>Вход — {run.dimensions.input.join(" × ")} · Выход — {run.dimensions.output.join(" × ")}</p>}
+            {run.environment && <p>Python {run.environment.python} · NumPy {run.environment.numpy} · Pillow {run.environment.pillow}
+              {" "}· CPU · Потоков — {run.environment.threads}</p>}
+            {run.dimensions && <p>Лучшая эпоха определяется по максимуму метрики на валидации. При равенстве выбирается меньшая ошибка.
+              Тестовая выборка используется после выбора весов.</p>}
             {run.training && <p>PyTorch {run.torchVersion} · {run.training.optimizer} · Шаг обучения {run.training.lr}
               {" "}· Размер пакета {run.training.batchSize} · Seed {run.training.seed}</p>}
             <p>Размер файла — {run.artifact.size.toLocaleString("ru-RU")} байт</p>

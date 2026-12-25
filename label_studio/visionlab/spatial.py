@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw, ImageOps
 from torch import nn
 from torch.nn import functional as F
 
-from jobs import split_rows, SEED, spatial_counts, write
+from jobs import split_rows, SEED, spatial_counts
 
 SIZE = 48
 
@@ -84,7 +84,6 @@ def dataset(folder, rows, task, size=SIZE, progress=None):
         if progress:
             progress.touch()
     split = split_rows(rows, task)
-    write(folder / "snapshot.json", {"images": rows, "split": split, "seed": SEED})
     x = torch.from_numpy(np.stack(images)).permute(0, 3, 1, 2).float()/127.5 - 1
     return x, torch.stack(outputs), names, split
 

@@ -30,6 +30,7 @@ class SchoolTest(TestCase):
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
         for ctx in (override_settings(MEDIA_ROOT=temp.name), patch("visionlab.school.ROOT", self.root),
+                    patch("visionlab.monitor.DB", self.root / "http.sqlite3"),
                     patch("visionlab.views.ROOT", self.root), patch.dict("os.environ", VISIONLAB_CLASSROOM="1")):
             ctx.__enter__()
             self.addCleanup(ctx.__exit__, None, None, None)
@@ -127,6 +128,23 @@ class SchoolTest(TestCase):
                 self.assertEqual(response.status_code, 503)
                 self.assertEqual(response.json(), {"ready": False})
 
+    def test_monitor_roles_and_privacy(self):
+        from . import monitor
+        self.assertNotIn("monitor", self.dashboard())
+        self.login(self.a)
+        self.assertNotIn("monitor", self.dashboard())
+        response = self.client.get(self.runs + "?learner=123&token=private-test-marker")
+        monitor.record(self.org.pk + 1, 503, 70, "school", "another-organization")
+        self.login(self.owner)
+        stats = self.dashboard()["monitor"]
+        self.assertGreater(stats["disk"]["total"], 0)
+        self.assertIsNone(stats["trainer"])
+        self.assertEqual(stats["http"]["errors"][0]["requestId"], response["X-Request-ID"])
+        self.assertNotIn("private-test-marker", str(stats))
+        self.assertNotIn("another-organization", str(stats))
+        with patch("visionlab.monitor.DB", self.root / "missing" / "test.sqlite3"):
+            self.assertIsNone(self.dashboard()["monitor"]["http"])
+
     def test_request_log(self):
         self.login(self.a)
         with patch("builtins.print") as out:
@@ -152,7 +170,10 @@ class SchoolTest(TestCase):
                                     HTTP_IDEMPOTENCY_KEY="test-retry")
 
         with patch("visionlab.views.snapshot") as snapshot_mock:
+            self.assertEqual(start(schema_version=9).status_code, 400)
             first = start()
+            self.assertEqual(first.json()["runs"][0]["config"]["schema_version"], 1)
+            self.assertEqual(start(schema_version=1).status_code, 200)
             self.assertEqual(first.status_code, 202, first.content[:200])
             self.assertEqual(first["X-Request-ID"], first.json()["runs"][0]["requestId"])
             self.assertEqual(first["X-VisionLab-Run"], first.json()["runs"][0]["id"])

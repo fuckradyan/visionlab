@@ -7,6 +7,7 @@ from django.db.models import Q
 from django.http import JsonResponse
 from organizations.models import OrganizationMember
 
+from . import monitor
 from .jobs import event
 from .models import Course, Teacher
 
@@ -63,10 +64,12 @@ class ClassroomMiddleware:
         response["X-Request-ID"] = request.visionlab_id
         code = response.status_code
         run = response.get("X-VisionLab-Run")
+        duration = round((time.monotonic() - start) * 1000, 2)
+        monitor.record(getattr(request, "visionlab_org", None), code, duration, route, request.visionlab_id)
         event("api", "http", request.visionlab_id,
               "ERROR" if code >= 500 else "WARNING" if code >= 400 else "INFO",
               route=route, method=request.method,
-              status=code, duration_ms=round((time.monotonic() - start) * 1000, 2),
+              status=code, duration_ms=duration,
               experiment_id=run, job_id=run)
         return response
 
@@ -84,6 +87,7 @@ class ClassroomMiddleware:
                 return None
             return JsonResponse({"error": "Войдите в аккаунт."}, status=401)
         request.school_role = role(request.user)
+        request.visionlab_org = request.user.active_organization.pk
         if name in {"main", "school", "school-image", "school-experiments"} or request.school_role == "admin":
             return None
         return JsonResponse({"error": "Доступно только через учебный кабинет."}, status=403)

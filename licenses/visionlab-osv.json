@@ -1,0 +1,184 @@
+{
+  "checked": 1806,
+  "skipped": [
+    [
+      "app",
+      "label-studio",
+      "1.24.0.dev0"
+    ]
+  ],
+  "unknown_licenses": [
+    [
+      "frontend",
+      "get-document",
+      "1.0.0"
+    ],
+    [
+      "frontend",
+      "react-konva-utils",
+      "0.2.0"
+    ]
+  ],
+  "unique_severity": {
+    "MODERATE": 13,
+    "HIGH": 5,
+    "LOW": 1
+  },
+  "advisories": {
+    "GHSA-3g3m-2fjr-6pw4": "MODERATE",
+    "GHSA-42h4-gpjh-8xhf": "HIGH",
+    "GHSA-5pwf-qwq7-cwxj": "MODERATE",
+    "GHSA-67qx-9g9r-35qr": "HIGH",
+    "GHSA-7pqw-9j4j-h8q3": "HIGH",
+    "GHSA-82fw-gwwq-j7x9": "MODERATE",
+    "GHSA-c859-jr93-m5j4": "MODERATE",
+    "GHSA-f3vc-4w2g-4762": "MODERATE",
+    "GHSA-g3hv-75wg-m249": "MODERATE",
+    "GHSA-g7r4-m6w7-qqqr": "LOW",
+    "GHSA-jmr9-qjv8-65gv": "HIGH",
+    "GHSA-pvqx-4ghw-x6gp": "MODERATE",
+    "GHSA-qx47-vpjg-465w": "MODERATE",
+    "GHSA-qxg6-89mg-rqv8": "MODERATE",
+    "GHSA-qxr8-q827-836c": "MODERATE",
+    "GHSA-rmxm-3fg6-px4f": "MODERATE",
+    "GHSA-rr9w-vmjp-9cg9": "MODERATE",
+    "GHSA-w5hq-g745-h8pq": "MODERATE",
+    "GHSA-wp8c-jm64-5g84": "HIGH"
+  },
+  "matches": [
+    {
+      "environment": "app",
+      "name": "pillow",
+      "version": "13.0.0",
+      "ids": [
+        "GHSA-rr9w-vmjp-9cg9"
+      ]
+    },
+    {
+      "environment": "frontend",
+      "name": "@hono/node-server",
+      "version": "1.19.20",
+      "ids": [
+        "GHSA-rmxm-3fg6-px4f"
+      ]
+    },
+    {
+      "environment": "frontend",
+      "name": "@vitest/mocker",
+      "version": "3.2.4",
+      "ids": [
+        "GHSA-82fw-gwwq-j7x9",
+        "GHSA-qxg6-89mg-rqv8"
+      ]
+    },
+    {
+      "environment": "frontend",
+      "name": "domutils",
+      "version": "2.8.0",
+      "ids": [
+        "GHSA-42h4-gpjh-8xhf",
+        "GHSA-5pwf-qwq7-cwxj",
+        "GHSA-67qx-9g9r-35qr",
+        "GHSA-f3vc-4w2g-4762",
+        "GHSA-pvqx-4ghw-x6gp"
+      ]
+    },
+    {
+      "environment": "frontend",
+      "name": "domutils",
+      "version": "3.2.2",
+      "ids": [
+        "GHSA-42h4-gpjh-8xhf",
+        "GHSA-5pwf-qwq7-cwxj",
+        "GHSA-67qx-9g9r-35qr",
+        "GHSA-f3vc-4w2g-4762",
+        "GHSA-pvqx-4ghw-x6gp",
+        "GHSA-qx47-vpjg-465w"
+      ]
+    },
+    {
+      "environment": "frontend",
+      "name": "esbuild",
+      "version": "0.27.4",
+      "ids": [
+        "GHSA-g7r4-m6w7-qqqr"
+      ]
+    },
+    {
+      "environment": "frontend",
+      "name": "extract-zip",
+      "version": "2.0.1",
+      "ids": [
+        "GHSA-7pqw-9j4j-h8q3",
+        "GHSA-jmr9-qjv8-65gv"
+      ]
+    },
+    {
+      "environment": "frontend",
+      "name": "glob",
+      "version": "10.5.0",
+      "ids": [
+        "GHSA-3g3m-2fjr-6pw4"
+      ]
+    },
+    {
+      "environment": "frontend",
+      "name": "glob",
+      "version": "11.1.0",
+      "ids": [
+        "GHSA-3g3m-2fjr-6pw4"
+      ]
+    },
+    {
+      "environment": "frontend",
+      "name": "glob",
+      "version": "13.0.6",
+      "ids": [
+        "GHSA-3g3m-2fjr-6pw4",
+        "GHSA-qxr8-q827-836c"
+      ]
+    },
+    {
+      "environment": "frontend",
+      "name": "minimatch",
+      "version": "10.2.4",
+      "ids": [
+        "GHSA-c859-jr93-m5j4",
+        "GHSA-g3hv-75wg-m249"
+      ]
+    },
+    {
+      "environment": "frontend",
+      "name": "minimatch",
+      "version": "9.0.9",
+      "ids": [
+        "GHSA-c859-jr93-m5j4",
+        "GHSA-g3hv-75wg-m249"
+      ]
+    },
+    {
+      "environment": "frontend",
+      "name": "parse5",
+      "version": "7.3.0",
+      "ids": [
+        "GHSA-wp8c-jm64-5g84"
+      ]
+    },
+    {
+      "environment": "frontend",
+      "name": "uuid",
+      "version": "8.3.2",
+      "ids": [
+        "GHSA-w5hq-g745-h8pq"
+      ]
+    },
+    {
+      "environment": "trainer",
+      "name": "pillow",
+      "version": "13.0.0",
+      "ids": [
+        "GHSA-rr9w-vmjp-9cg9"
+      ]
+    }
+  ]
+}

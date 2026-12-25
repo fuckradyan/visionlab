@@ -4,15 +4,15 @@ export const tasks = [
   { title: "Сегментация", min: 2, max: 4, widths: [16, 32, 64], unit: "Блок" },
 ];
 export const activations = ["ReLU", "Tanh", "Sigmoid"];
-export type Draft = { size?: number; task: number; widths: number[]; activation: string; epochs: number };
+export type Draft = { schema_version?: number; size?: number; task: number; widths: number[]; activation: string; epochs: number };
 
 export function initialDraft(task = 0): Draft {
-  return { task, widths: [16, 32], activation: "ReLU", epochs: 10 };
+  return { schema_version: 1, task, widths: [16, 32], activation: "ReLU", epochs: 10 };
 }
 
 export function validDraft(value: Draft) {
   const task = tasks[value?.task];
-  return Boolean(task && (value.size === undefined || (value.task !== 0 && [48, 64, 96].includes(value.size))) && Number.isInteger(value.task) && Array.isArray(value.widths) &&
+  return Boolean(task && (value.schema_version === undefined || value.schema_version === 1) && (value.size === undefined || (value.task !== 0 && [48, 64, 96].includes(value.size))) && Number.isInteger(value.task) && Array.isArray(value.widths) &&
     value.widths.length >= task.min && value.widths.length <= task.max &&
     value.widths.every((width) => task.widths.includes(width)) &&
     activations.includes(value.activation) && Number.isSafeInteger(value.epochs) && value.epochs > 0 && value.epochs <= 50);

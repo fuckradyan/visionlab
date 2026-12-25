@@ -2,6 +2,7 @@ import base64
 import io
 import hashlib
 import dispatch
+import monitor
 import logging
 import os
 import sys
@@ -13,6 +14,7 @@ from pathlib import Path
 from threading import Thread
 
 import numpy as np
+import PIL
 import torch
 from PIL import Image, ImageDraw, ImageOps
 from torch import nn
@@ -58,7 +60,6 @@ def dataset(folder, rows, progress=None):
         if progress:
             progress.touch()
     splits = split_rows(rows, 0)
-    write(folder / "snapshot.json", {"images": rows, "split": splits, "seed": SEED})
     x = torch.from_numpy(np.stack(images)).permute(0, 3, 1, 2).float() / 127.5 - 1
     return x, torch.tensor(targets), names, splits
 
@@ -75,13 +76,50 @@ def network(config, classes, legacy=False):
     return nn.Sequential(*layers, nn.AdaptiveAvgPool2d(1), nn.Flatten(), nn.Linear(channels, classes))
 
 
+def check_dimensions(model, x, y, config, classes):
+    task = config["task"]
+    size = config.get("size", spatial.SIZE) if task else 32
+    grid = size // 2
+    target = [(), (5, grid, grid), (size, size)][task]
+    output = [(classes,), (classes + 5, grid, grid), (classes + 1, size, size)][task]
+    if tuple(x.shape) != (len(y), 3, size, size) or tuple(y.shape[1:]) != target:
+        raise ValueError("Размеры входных данных и разметки не совпадают с конфигурацией.")
+    with torch.no_grad():
+        model.eval()
+        if tuple(model(x[:1]).shape) != (1, *output):
+            raise ValueError("Размер выхода модели не соответствует типу задачи и числу классов.")
+    return {"input": list(x.shape[1:]), "output": list(output)}
+
+
+def save_snapshot(folder, status, rows, splits):
+    path = folder / "snapshot.json"
+    snapshot = dict(images=rows, split=splits, seed=SEED, user=folder.parent.parent.name,
+                    project=folder.parent.name, experiment=folder.name,
+                    **{k: status[k] for k in ("config", "classes", "dataset", "training", "metricVersion",
+                                              "dimensions", "trainerSha256", "torchVersion", "environment")})
+    if path.exists():
+        previous = read(path)
+        # Older snapshots only recorded images, split and seed. Never overwrite the original.
+        if set(previous) == {"images", "split", "seed"}:
+            snapshot = {k: snapshot[k] for k in previous}
+        if previous != snapshot:
+            raise ValueError("Снимок эксперимента изменился. Создайте новый запуск.")
+    else:
+        write(path, snapshot)
+
+
 def train(folder, status, progress=None):
-    config = status["config"]
-    validate(config)
+    config = status["config"] = validate(status["config"])
+    torch.use_deterministic_algorithms(True)
     torch.manual_seed(SEED)
     task = config["task"]
     generator = spatial.generate_scene if task else generate
     rows = generator(folder) if config["source"] == "demo" else read(folder / "rows.json")
+    for row in rows:
+        if "original_sha256" in row:
+            path = folder / f"{row['index']}.img"
+            if hashlib.sha256(path.read_bytes()).hexdigest() != row["original_sha256"]:
+                raise ValueError("Файл снимка изменился после проверки данных.")
     if task:
         x, y, labels, splits = spatial.dataset(folder, rows, task, config.get("size", spatial.SIZE), progress)
     else:
@@ -93,13 +131,18 @@ def train(folder, status, progress=None):
     if (folder / "cancel").exists():
         return
     model = network(config, len(labels))
+    status["dimensions"] = check_dimensions(model, x, y, config, len(labels))
+    status["environment"] = {"python": sys.version.split()[0], "numpy": np.__version__, "pillow": PIL.__version__,
+                             "device": "cpu", "threads": torch.get_num_threads()}
     optimizer = torch.optim.Adam(model.parameters(), lr=0.003)
     status["training"] = {"optimizer": "Adam", "lr": optimizer.defaults["lr"], "batchSize": 16, "seed": SEED}
     status["trainerSha256"] = hashlib.sha256(b"".join(
         Path(__file__).with_name(name).read_bytes() for name in ("worker.py", "jobs.py", "spatial.py", "dispatch.py")
     )).hexdigest()
+    save_snapshot(folder, status, rows, splits)
     loss_fn = (lambda pred, truth: spatial.loss(pred, truth, task)) if task else nn.CrossEntropyLoss()
     best = (-1, float("-inf"))
+    shuffle = torch.Generator().manual_seed(SEED)
     train_ids = torch.tensor(splits["train"])
 
     @torch.no_grad()
@@ -119,7 +162,7 @@ def train(folder, status, progress=None):
     for epoch in range(1, config["epochs"] + 1):
         model.train()
         total_loss = 0.0
-        for ids in train_ids[torch.randperm(len(train_ids))].split(status["training"]["batchSize"]):
+        for ids in train_ids[torch.randperm(len(train_ids), generator=shuffle)].split(status["training"]["batchSize"]):
             if (folder / "cancel").exists():
                 return
             optimizer.zero_grad()
@@ -141,7 +184,9 @@ def train(folder, status, progress=None):
             best = (accuracy, -loss)
             status["best"] = epoch
             torch.save({"weights": model.state_dict(), "classes": labels, "config": config,
-                        "epoch": epoch, "seed": SEED, "architecture": 2}, folder / "model.pt.tmp")
+                        "epoch": epoch, "seed": SEED, "architecture": 2,
+                        "datasetVersion": status["dataset"]["version"], "metricVersion": status["metricVersion"],
+                        "dimensions": status["dimensions"], "training": status["training"]}, folder / "model.pt.tmp")
             (folder / "model.pt.tmp").replace(folder / "model.pt")
         if progress:
             progress.touch()
@@ -195,6 +240,8 @@ def predict(folder, path):
         state = torch.load(stream, map_location="cpu", weights_only=True)
     config, labels = state["config"], state["classes"]
     validate(config)
+    if state.get("architecture", 2) != 2:
+        raise ValueError("Неподдерживаемая версия архитектуры.")
     model = network(config, len(labels), legacy="architecture" not in state)
     model.load_state_dict(state["weights"])
     model.eval()
@@ -252,9 +299,15 @@ def predictions():
 
 
 def heartbeat():
+    previous = None
+    next_log = time.monotonic() + 2
     while True:
         write(ROOT / "heartbeat", time.time())
         write(Path("/tmp/heartbeat"), time.time())
+        log = time.monotonic() >= next_log
+        previous = monitor.publish(ROOT, previous, log)
+        if log:
+            next_log = time.monotonic() + 60
         time.sleep(2)
 
 
