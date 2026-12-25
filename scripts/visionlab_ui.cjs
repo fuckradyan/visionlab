@@ -1,7 +1,9 @@
 // Run against the dedicated local QA fixtures only. See VISIONLAB_CHECKS.md.
 const {chromium, firefox, webkit} = require("playwright-core");
 const assert = require("node:assert/strict");
-const url = "http://127.0.0.1:18080/";
+const port = Number(process.env.VISIONLAB_CI_PORT ?? 18080);
+assert.ok(Number.isInteger(port) && port > 1024 && port <= 65535 && port !== 8080);
+const url = `http://127.0.0.1:${port}/`;
 async function login(browser, account) {
   const context = await browser.newContext({viewport:{width:1280,height:840}});
   await context.route("**/*",route => new URL(route.request().url()).origin === new URL(url).origin

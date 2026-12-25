@@ -1,0 +1,62 @@
+name: VisionLab regression and delivery
+
+on:
+  push:
+    branches: [ai-lab/baseline]
+  pull_request:
+    branches: [ai-lab/baseline]
+  workflow_dispatch:
+    inputs:
+      deliver:
+        description: "Attach tested Linux images to this run (check redistribution rights first)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: visionlab-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CI_APP_IMAGE: visionlab/app:${{ github.sha }}
+      CI_TRAINER_IMAGE: visionlab/trainer:${{ github.sha }}
+      NODE_PATH: ${{ github.workspace }}/scripts/ci/node_modules
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Validate configuration and install browser tests
+        run: |
+          docker compose -p visionlab-ci-config -f compose.visionlab.ci.yml config --quiet
+          python3 scripts/test_visionlab_ci.py
+          npm ci --prefix scripts/ci --ignore-scripts --no-audit --no-fund
+          node scripts/ci/node_modules/playwright-core/cli.js install --with-deps chromium firefox webkit
+      - name: Build release images
+        run: |
+          docker build --build-arg COMMIT_SHA="$GITHUB_SHA" -t "$CI_APP_IMAGE" .
+          docker build -t "$CI_TRAINER_IMAGE" label_studio/visionlab
+      - name: Run regression and deploy to disposable staging
+        run: python3 scripts/visionlab_ci.py
+      - name: Package the exact tested images
+        if: github.event_name == 'workflow_dispatch' && inputs.deliver && github.ref == 'refs/heads/ai-lab/baseline'
+        run: |
+          mkdir -p delivery
+          docker image save -o delivery/visionlab.tar "$CI_APP_IMAGE" "$CI_TRAINER_IMAGE"
+          printf '%s\n' "$GITHUB_SHA" > delivery/REVISION
+          cd delivery
+          sha256sum REVISION visionlab.tar > SHA256SUMS
+      - name: Deliver release bundle
+        if: github.event_name == 'workflow_dispatch' && inputs.deliver && github.ref == 'refs/heads/ai-lab/baseline'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: visionlab-linux-${{ github.sha }}
+          path: delivery/
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 1

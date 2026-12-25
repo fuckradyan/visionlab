@@ -1,0 +1,52 @@
+# Disposable regression environment. No volumes, networks or credentials from the workstation.
+services:
+  db:
+    image: pgautoupgrade/pgautoupgrade:17-alpine
+    environment:
+      POSTGRES_HOST_AUTH_METHOD: trust
+      POSTGRES_USER: postgres
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 2s
+      timeout: 4s
+      retries: 45
+    volumes:
+      - pg:/var/lib/postgresql/data
+  trainer:
+    image: ${CI_TRAINER_IMAGE:?}
+    network_mode: none
+    volumes:
+      - jobs:/vision-jobs
+  app:
+    image: ${CI_APP_IMAGE:?}
+    command: label-studio-uwsgi
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DJANGO_DB: postgresql
+      POSTGRE_HOST: db
+      POSTGRE_NAME: postgres
+      POSTGRE_USER: postgres
+      POSTGRE_PORT: "5432"
+      POSTGRE_PASSWORD: ""
+      VISIONLAB_CI_STACK: ${COMPOSE_PROJECT_NAME:?}
+      VISIONLAB_CLASSROOM: "1"
+      LATEST_VERSION_CHECK: "false"
+      COLLECT_ANALYTICS: "false"
+      SENTRY_RATE: "0"
+    volumes:
+      - jobs:/vision-jobs
+      - data:/label-studio/data
+  nginx:
+    image: ${CI_APP_IMAGE:?}
+    command: nginx
+    depends_on: [app]
+    ports:
+      - "127.0.0.1::8085"
+    volumes:
+      - data:/label-studio/data
+volumes:
+  pg:
+  jobs:
+  data:

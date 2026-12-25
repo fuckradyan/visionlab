@@ -1,0 +1,8 @@
+{
+  "name": "visionlab-browser-checks",
+  "private": true,
+  "dependencies": {
+    "axe-core": "4.10.3",
+    "playwright-core": "1.57.0-beta-1764944708000"
+  }
+}
