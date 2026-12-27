@@ -89,3 +89,51 @@ Focus Polygon keyboard + reopen + restore OK, max error px 0.8500061035156264
 firefox 144.0.2
 Focus Box keyboard + reopen + restore OK, max error px 0.8500061035156264
 Focus Polygon keyboard + reopen + restore OK, max error px 0.8500061035156264
+
+VL-03 • Windows / Playwright 1.66.1 after intermittent Firefox 144 timeouts
+firefox 162.0.1
+adminqa axe + reflow OK
+tutor axe + reflow OK
+anna axe + reflow OK
+Focus Box keyboard + reopen + restore OK, max error px 0.733349609375
+Focus Polygon keyboard + reopen + restore OK, max error px 0.733349609375
+firefox 162.0.1
+adminqa axe + reflow OK
+tutor axe + reflow OK
+anna axe + reflow OK
+Focus Box keyboard + reopen + restore OK, max error px 0.733349609375
+Focus Polygon keyboard + reopen + restore OK, max error px 0.733349609375
+firefox 162.0.1
+adminqa axe + reflow OK
+tutor axe + reflow OK
+anna axe + reflow OK
+Focus Box keyboard + reopen + restore OK, max error px 0.733349609375
+Focus Polygon keyboard + reopen + restore OK, max error px 0.733349609375
+firefox 162.0.1
+adminqa axe + reflow OK
+tutor axe + reflow OK
+anna axe + reflow OK
+Focus Box keyboard + reopen + restore OK, max error px 0.733349609375
+Focus Polygon keyboard + reopen + restore OK, max error px 0.733349609375
+firefox 162.0.1
+adminqa axe + reflow OK
+tutor axe + reflow OK
+anna axe + reflow OK
+Focus Box keyboard + reopen + restore OK, max error px 0.733349609375
+Focus Polygon keyboard + reopen + restore OK, max error px 0.733349609375
+
+Chromium 143 • tab zoom • QA account only
+Native zoom 1 [ 1424, 1 ]
+Native zoom 1.25 [ 1139, 1.25 ]
+Native zoom 1.5 [ 949, 1.5 ]
+Native zoom 2 [ 712, 2 ]
+Native zoom 1 [ 1424, 1 ]
+Native zoom 2 [ 712, 2 ]
+Focus Box keyboard + reopen + restore OK, max error px 0.79998779296875
+Native zoom 1 [ 1424, 1 ]
+Native zoom 1.25 [ 1139, 1.25 ]
+Native zoom 1.5 [ 949, 1.5 ]
+Native zoom 2 [ 712, 2 ]
+Native zoom 1 [ 1424, 1 ]
+Native zoom 2 [ 712, 2 ]
+Focus Polygon keyboard + reopen + restore OK, max error px 0.8120330710230178
