@@ -304,13 +304,14 @@ class DispatchTests(unittest.TestCase):
 import os, sys, time
 from pathlib import Path
 import dispatch
-from jobs import read
+from jobs import read, write
 folder = Path(sys.argv[1])
 assert dispatch.try_lock(folder) is None
 dispatch.publish_progress(folder, read(folder / 'status.json'), start=True)
 (folder / 'pid').write_text(str(os.getpid()))
 while True:
-    (folder.parents[2] / 'heartbeat').write_text(str(time.time()))
+    # Match the worker's atomic publication even when the watchdog kills this process.
+    write(folder.parents[2] / 'heartbeat', time.time())
     time.sleep(.02)
 """]
         for attempt in (1, 2):
