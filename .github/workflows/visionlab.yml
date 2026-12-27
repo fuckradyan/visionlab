@@ -43,6 +43,8 @@ jobs:
           docker build -t "$CI_TRAINER_IMAGE" label_studio/visionlab
       - name: Run regression and deploy to disposable staging
         run: python3 scripts/visionlab_ci.py
+      - name: Acceptance on a fresh Compose deployment (AT-01 to AT-20)
+        run: python3 scripts/visionlab_acceptance.py
       - name: Package the exact tested images
         if: github.event_name == 'workflow_dispatch' && inputs.deliver && github.ref == 'refs/heads/ai-lab/baseline'
         run: |

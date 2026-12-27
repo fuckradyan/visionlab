@@ -57,11 +57,10 @@ async function scale(page, zoom) {
 
 async function reopen(page) {
   if (page.context().browser().browserType().name() === "firefox") {
-    const next = await page.context().newPage();
-    next.on("pageerror", e => errors.push(e.message));
-    await next.goto(page.url());
-    await page.close();
-    page = next;
+    // Check a new document and the actual editor instead of the Firefox load event.
+    const old = await page.evaluate(() => performance.timeOrigin);
+    await page.reload({waitUntil:"commit"});
+    await page.waitForFunction(origin => performance.timeOrigin !== origin, old);
   } else {
     await page.reload();
   }

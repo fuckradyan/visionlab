@@ -49,7 +49,7 @@ def main():
         source=(ROOT / "scripts/visionlab_bundle.py").read_bytes())
     common = ("-e", "LATEST_VERSION_CHECK=false", "-e", "COLLECT_ANALYTICS=false", "-e", "SENTRY_RATE=0",
               "-e", "LABEL_STUDIO_BASE_DATA_DIR=/tmp/visionlab-test", "-e", "LOG_DIR=/tmp/visionlab-logs",
-              "-e", "PYTHONPATH=/label-studio/label_studio", "--entrypoint", PYTHON, app, MANAGE,
+              "--entrypoint", PYTHON, app, MANAGE,
               "test", "visionlab.tests", "visionlab.test_quality", "--noinput", "-v", "1")
     run(*offline, "-e", "DJANGO_DB=sqlite", *common)
     try:

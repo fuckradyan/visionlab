@@ -17,6 +17,7 @@ from projects.models import Project
 from tasks.models import Task
 
 from . import dispatch
+from .api import collection_response
 from .jobs import ROOT, open_model, read, transition, validate, write
 from .quality import Check, MAX_FILE, MAX_TOTAL
 from .models import Answer, Course
@@ -158,7 +159,7 @@ def experiments(request, project_id):
             for run in runs:
                 if run["state"] in dispatch.ACTIVE:
                     run["offline"] = not online
-        return JsonResponse({"runs": runs})
+        return collection_response({"runs": runs}, request.GET, "runs")
 
     if "predict" in request.GET:
         run_id = request.GET["predict"]

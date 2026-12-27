@@ -8,6 +8,7 @@ from django.http import JsonResponse
 from organizations.models import OrganizationMember
 
 from . import monitor
+from .api import normalize_error
 from .jobs import event
 from .models import Course, Teacher
 
@@ -61,6 +62,7 @@ class ClassroomMiddleware:
         else:
             response = self.get_response(request)
             route = getattr(request.resolver_match, "url_name", None)
+        normalize_error(response)
         response["X-Request-ID"] = request.visionlab_id
         code = response.status_code
         run = response.get("X-VisionLab-Run")

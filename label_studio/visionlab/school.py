@@ -19,6 +19,7 @@ from tasks.models import Task
 from users.models import User
 
 from . import dispatch, monitor
+from .api import collection_response
 from .jobs import ROOT, choice, regions, validate
 from .models import DatasetImage, Answer, Cohort, Course, SchoolEvent, Teacher
 from .policy import courses, limits, role
@@ -61,7 +62,7 @@ def project_person(person, staff):
     return person.get_full_name() or f"Пользователь №{person.pk}"
 
 
-def dashboard(user, level):
+def dashboard(user, level, query=None):
     org = user.active_organization
     data = {"role": level, "email": user.email, "projects": [], "people": [], "groups": []}
     staff = level != "student"
@@ -125,7 +126,7 @@ def dashboard(user, level):
         data["projects"].append(item)
     if level == "admin":
         data["queue"] = dispatch.stats(ROOT, {str(p["id"]) for p in data["projects"]})
-    return JsonResponse(data)
+    return collection_response(data, query, "projects", ("groups", "people", "events"))
 
 
 def require(ok, message="Проверьте параметры запроса."):
@@ -264,7 +265,7 @@ def upload(project, files):
     return report
 
 
-def inventory(course):
+def inventory(course, query=None):
     tasks = Task.objects.filter(project=course.project).select_related("vision_image", "file_upload").order_by("pk")
     counts = dict(Answer.objects.filter(task__project=course.project).values("task_id").annotate(
         n=Count("pk")).values_list("task_id", "n"))
@@ -275,7 +276,7 @@ def inventory(course):
         name = Path(obj.file.name).name if obj and obj.file and obj.project_id == task.project_id else "Нет файла"
         files.append(dict(id=task.pk, name=meta.name if meta else name, excluded=bool(meta and meta.excluded),
                           size=meta.size if meta else None, answers=counts.get(task.pk, 0)))
-    return JsonResponse({"files": files})
+    return collection_response({"files": files}, query, "files")
 
 
 def save_answer(course, user, data):
@@ -440,7 +441,7 @@ def school(request):
             if "files" in request.GET:
                 if level == "student":
                     raise PermissionDenied
-                return inventory(course)
+                return inventory(course, request.GET)
             if "quality" in request.GET:
                 try:
                     size = int(request.GET.get("size", "48"))
@@ -455,8 +456,9 @@ def school(request):
                     raise PermissionDenied
                 student = get_object_or_404(assigned(course), pk=request.GET["learner"])
             rows = Answer.objects.filter(task__project=course.project, student=student).exclude(task__vision_image__excluded=True)
-            return JsonResponse({"answers": {a.task_id: a.result for a in rows}})
-        return dashboard(user, level)
+            return collection_response({"answers": {a.task_id: a.result for a in rows.order_by("task_id")}},
+                                       request.GET, "answers")
+        return dashboard(user, level, request.GET)
     try:
         if request.content_type == "multipart/form-data":
             data = {"action": "upload", "project": int(request.POST["project"])}

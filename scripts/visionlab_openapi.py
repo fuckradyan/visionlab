@@ -58,6 +58,11 @@ def check_live(schema):
         data = verify(client.get(school), "Dashboard")
         if data["role"] != role or len(data["projects"]) != 3:
             raise ValueError("Unexpected CI fixtures")
+        page = verify(client.get(school, {"page": 1, "pageSize": 1}), "Dashboard")
+        validate("Pagination", page["pagination"])
+        if page["pagination"]["total"] != len(data["projects"]) or len(page["projects"]) != 1:
+            raise ValueError("Invalid page")
+        verify(client.get(school, {"pageSize": 101}), "Error", 400)
         for project in data["projects"]:
             pk = project["id"]
             task = project["tasks"][0]

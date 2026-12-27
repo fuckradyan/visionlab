@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "VisionLab • Учебный API",
-    "version": "44c5dc111",
-    "description": "Маршруты VisionLab сборки 44c5dc111. Войдите через /user/login/. Используется Django-сессия. Authorization в режиме кабинетов не поддерживается. Ответы снабжены X-Request-ID. Стандартные маршруты Label Studio вне этой спецификации."
+    "version": "0.11.0-rc.1",
+    "description": "Маршруты VisionLab этапа 11. Войдите через /user/login/. Используется Django-сессия. Authorization в режиме кабинетов не поддерживается. Ответы снабжены X-Request-ID. Стандартные маршруты Label Studio вне этой спецификации."
   },
   "servers": [
     {
@@ -47,7 +47,14 @@
             }
           },
           "405": {
-            "description": "Метод не поддерживается"
+            "description": "Метод не поддерживается",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "503": {
             "description": "Нет обязательной зависимости",
@@ -119,6 +126,44 @@
               "minimum": 1
             },
             "description": "Назначенный ученик, только для персонала"
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 999999999,
+              "default": 1
+            },
+            "description": "Номер страницы с единицы. Без параметров пагинации возвращается полный ответ."
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "description": "Число записей выбранной коллекции."
+          },
+          {
+            "in": "query",
+            "name": "collection",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "projects",
+                "groups",
+                "people",
+                "events",
+                "files",
+                "answers"
+              ]
+            },
+            "description": "Коллекция текущего режима. Не применяется к quality и скачиванию артефактов."
           }
         ],
         "responses": {
@@ -159,13 +204,34 @@
             }
           },
           "403": {
-            "description": "Нет прав или неверный CSRF. Ответ может быть HTML."
+            "description": "Нет прав или неверный CSRF.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Объект не найден или недоступен"
+            "description": "Объект не найден или недоступен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "405": {
-            "description": "Метод не поддерживается"
+            "description": "Метод не поддерживается",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "401": {
             "description": "Нет авторизованной сессии в режиме кабинетов",
@@ -252,13 +318,34 @@
             }
           },
           "403": {
-            "description": "Нет прав или неверный CSRF. Ответ может быть HTML."
+            "description": "Нет прав или неверный CSRF.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Объект не найден или недоступен"
+            "description": "Объект не найден или недоступен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "405": {
-            "description": "Метод не поддерживается"
+            "description": "Метод не поддерживается",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "401": {
             "description": "Нет авторизованной сессии в режиме кабинетов",
@@ -326,13 +413,34 @@
             }
           },
           "403": {
-            "description": "Нет прав или неверный CSRF. Ответ может быть HTML."
+            "description": "Нет прав или неверный CSRF.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Объект не найден или недоступен"
+            "description": "Объект не найден или недоступен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "405": {
-            "description": "Метод не поддерживается"
+            "description": "Метод не поддерживается",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "401": {
             "description": "Нет авторизованной сессии в режиме кабинетов",
@@ -390,6 +498,39 @@
               "type": "string"
             },
             "description": "ID завершённого запуска"
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 999999999,
+              "default": 1
+            },
+            "description": "Номер страницы с единицы. Без параметров пагинации возвращается полный ответ."
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "description": "Число записей выбранной коллекции."
+          },
+          {
+            "in": "query",
+            "name": "collection",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "runs"
+              ]
+            },
+            "description": "Коллекция текущего режима. Не применяется к quality и скачиванию артефактов."
           }
         ],
         "responses": {
@@ -430,13 +571,34 @@
             }
           },
           "403": {
-            "description": "Нет прав или неверный CSRF. Ответ может быть HTML."
+            "description": "Нет прав или неверный CSRF.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Объект не найден или недоступен"
+            "description": "Объект не найден или недоступен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "405": {
-            "description": "Метод не поддерживается"
+            "description": "Метод не поддерживается",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "409": {
             "description": "Ошибка проверки артефакта",
@@ -583,13 +745,34 @@
             }
           },
           "403": {
-            "description": "Нет прав или неверный CSRF. Ответ может быть HTML."
+            "description": "Нет прав или неверный CSRF.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Объект не найден или недоступен"
+            "description": "Объект не найден или недоступен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "405": {
-            "description": "Метод не поддерживается"
+            "description": "Метод не поддерживается",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "409": {
             "description": "Конфликт состояния, ключа или лимита",
@@ -657,13 +840,23 @@
         "properties": {
           "error": {
             "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
           }
         },
         "required": [
+          "code",
+          "message",
           "error"
         ],
         "example": {
-          "error": "Эксперимент уже завершён."
+          "error": "Эксперимент уже завершён.",
+          "code": "conflict",
+          "message": "Эксперимент уже завершён."
         }
       },
       "Template": {
@@ -988,6 +1181,9 @@
           },
           "online": {
             "type": "boolean"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/Pagination"
           }
         },
         "required": [
@@ -1078,6 +1274,9 @@
                 "$ref": "#/components/schemas/Annotation"
               }
             }
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/Pagination"
           }
         },
         "required": [
@@ -1092,6 +1291,9 @@
             "items": {
               "type": "object"
             }
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/Pagination"
           }
         },
         "required": [
@@ -1242,6 +1444,9 @@
             "items": {
               "$ref": "#/components/schemas/Run"
             }
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/Pagination"
           }
         },
         "required": [
@@ -1758,6 +1963,33 @@
             "$ref": "#/components/schemas/Answer"
           }
         ]
+      },
+      "Pagination": {
+        "type": "object",
+        "required": [
+          "collection",
+          "page",
+          "pageSize",
+          "total",
+          "hasNext"
+        ],
+        "properties": {
+          "collection": {
+            "type": "string"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "hasNext": {
+            "type": "boolean"
+          }
+        }
       }
     }
   }

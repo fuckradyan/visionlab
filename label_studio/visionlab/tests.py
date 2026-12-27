@@ -126,7 +126,8 @@ class SchoolTest(TestCase):
             with patch(target, side_effect=exc):
                 response = client.get(url)
                 self.assertEqual(response.status_code, 503)
-                self.assertEqual(response.json(), {"ready": False})
+                self.assertFalse(response.json()["ready"])
+                self.assertEqual(response.json()["code"], "unavailable")
 
     def test_monitor_roles_and_privacy(self):
         from . import monitor
@@ -144,6 +145,43 @@ class SchoolTest(TestCase):
         self.assertNotIn("another-organization", str(stats))
         with patch("visionlab.monitor.DB", self.root / "missing" / "test.sqlite3"):
             self.assertIsNone(self.dashboard()["monitor"]["http"])
+
+    def test_paged_dashboard(self):
+        full = self.dashboard()
+        self.assertNotIn("pagination", full)
+        for page in (1, 2):
+            data = self.client.get(self.url, {"collection": "people", "page": page, "pageSize": 1}).json()
+            self.assertEqual(data["people"], full["people"][page-1:page])
+            self.assertEqual(data["pagination"]["total"], len(full["people"]))
+        self.login(self.b)
+        data = self.client.get(self.url, {"page": 1}).json()
+        self.assertEqual(data["pagination"]["total"], 0)
+        self.assertEqual(data["projects"], [])
+
+    def test_paged_runs_and_answers(self):
+        self.login(self.a)
+        for i in range(3):
+            folder = self.root / str(self.a.pk) / str(self.project.pk) / str(i)
+            folder.mkdir(parents=True)
+            write(folder / "status.json", {"state": "done", "id": str(i)})
+        page = self.client.get(self.runs, {"page": 2, "pageSize": 2}).json()
+        self.assertEqual([r["id"] for r in page["runs"]], ["0"])
+        self.assertFalse(page["pagination"]["hasNext"])
+        data = self.client.get(self.url, {"project": self.project.pk, "page": 1}).json()
+        self.assertEqual(data["answers"], {})
+        self.assertEqual(data["pagination"]["collection"], "answers")
+
+    def test_api_error_contract(self):
+        for params in ({"page": 0}, {"pageSize": 101}, {"collection": "role"}, {"page": "9"*5000}):
+            response = self.client.get(self.url, params)
+            self.assertEqual(response.status_code, 400)
+            self.assertEqual(response.json()["code"], "invalid_request")
+            self.assertEqual(response.json()["error"], response.json()["message"])
+        self.assertEqual(Client().get(self.url).json()["code"], "authentication_required")
+        self.login(self.b)
+        denied = self.client.get(self.runs)
+        self.assertEqual(denied.json()["code"], "not_found")
+        self.assertIn("X-Request-ID", denied)
 
     def test_request_log(self):
         self.login(self.a)

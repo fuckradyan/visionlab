@@ -2,6 +2,23 @@
 
 Запустите Docker Desktop и выполните `scripts\visionlab.cmd` из корня форка. Скрипт собирает образы, проверяет приложение на временной SQLite и запускает стенд. Тесты PyTorch выполняются при сборке изменённого образа trainer. Журнал сохраняется в `tmp\visionlab.log`.
 
+## Приёмка этапа 11
+
+Используйте Node.js 22, зависимости scripts/ci и браузеры Playwright из инструкции CI. Сначала соберите локальные образы по инструкции CI с тегами ниже. Запускать из корня репозитория в PowerShell.
+
+```powershell
+$env:CI_APP_IMAGE="visionlab/app:at11"
+$env:CI_TRAINER_IMAGE="visionlab/trainer:at11"
+$env:NODE_PATH="$PWD/scripts/ci/node_modules"
+$env:PYTHONUTF8="1"
+py -B scripts/visionlab_ci.py
+if ($LASTEXITCODE) { throw "Regression failed" }
+py -B scripts/visionlab_acceptance.py
+if ($LASTEXITCODE) { throw "Acceptance failed" }
+```
+
+Каждый сценарный прогон создаёт свой проект Compose на случайном порту, синтетические данные и временный пароль. Скрипт приёмки перезапускает app, останавливает и возвращает trainer, восстанавливает копию PostgreSQL и удаляет собственные тома при завершении. Для AT-20 автоматизирована только контейнерная часть. Для полного зачёта требуется отдельный чистый хост. [Протокол и ограничения](docs/visionlab/acceptance.md).
+
 ## Раздельные кабинеты
 
 1. Оставьте администратора в обычном окне. Откройте [регистрацию](http://localhost:8080/user/signup/) в отдельном профиле браузера. Для третьего пользователя нужен ещё один независимый профиль. Окна одного приватного сеанса могут использовать общие cookies.
