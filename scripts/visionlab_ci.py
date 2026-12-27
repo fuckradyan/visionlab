@@ -40,6 +40,7 @@ def main():
     compose = ("docker", "compose", "-p", stack, "-f", "compose.visionlab.ci.yml")
     run(*compose, "config", "--quiet")
     run(sys.executable, "scripts/test_visionlab_audit.py")
+    run(sys.executable, "scripts/visionlab_openapi.py")
     run("node", "--check", "scripts/visionlab_ui.cjs")
     offline = ("docker", "run", "--rm", "--pull", "never", "--network", "none")
     for suite in ("check_dispatch.py", "check_training.py"):
@@ -72,6 +73,11 @@ def main():
             source=(ROOT / "scripts/visionlab_ci_seed.py").read_bytes())
         run(*compose, "restart", "app")
         ready(url)
+        contract = (ROOT / "docs/visionlab/openapi.json").read_text(encoding="utf8")
+        checker = (ROOT / "scripts/visionlab_openapi.py").read_text(encoding="utf8")
+        run(*compose, "exec", "-T", "-e", "VISIONLAB_QA_PASSWORD", "app", PYTHON, MANAGE,
+            "shell", "-c", "exec(__import__('sys').stdin.read())",
+            source=('__name__ = "contract"\n' + checker + "\ncheck_live(json.loads(" + repr(contract) + "))").encode("utf8"))
         run("node", "scripts/visionlab_ui.cjs")
         ready(url)
     finally:

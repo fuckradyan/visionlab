@@ -1,0 +1,1764 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "VisionLab • Учебный API",
+    "version": "44c5dc111",
+    "description": "Маршруты VisionLab сборки 44c5dc111. Войдите через /user/login/. Используется Django-сессия. Authorization в режиме кабинетов не поддерживается. Ответы снабжены X-Request-ID. Стандартные маршруты Label Studio вне этой спецификации."
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "security": [
+    {
+      "session": []
+    }
+  ],
+  "paths": {
+    "/visionlab/ready/": {
+      "get": {
+        "operationId": "ready",
+        "summary": "Готовность API и тренера",
+        "security": [],
+        "parameters": [
+          {
+            "name": "trainer",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            },
+            "description": "1 требует свежего heartbeat"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API готов",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ready"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Метод не поддерживается"
+          },
+          "503": {
+            "description": "Нет обязательной зависимости",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ready"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/visionlab/school/": {
+      "get": {
+        "operationId": "school",
+        "summary": "Кабинет, ответы и качество данных",
+        "description": "Для project порядок приоритета — files, quality, затем ответы. Без learner возвращаются свои ответы.",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Без project возвращается кабинет"
+          },
+          {
+            "name": "files",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Наличие параметра запрашивает реестр файлов для персонала"
+          },
+          {
+            "name": "quality",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Предварительная проверка набора"
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "enum": [
+                48,
+                64,
+                96
+              ]
+            },
+            "description": "Размер входа"
+          },
+          {
+            "name": "learner",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Назначенный ученик, только для персонала"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Результат выбранного режима",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Dashboard"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Answers"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Files"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Quality"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Перенаправление на вход"
+          },
+          "400": {
+            "description": "Ошибка данных",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Нет прав или неверный CSRF. Ответ может быть HTML."
+          },
+          "404": {
+            "description": "Объект не найден или недоступен"
+          },
+          "405": {
+            "description": "Метод не поддерживается"
+          },
+          "401": {
+            "description": "Нет авторизованной сессии в режиме кабинетов",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "change",
+        "summary": "Изменить учебные данные",
+        "description": "JSON меньше 1 МиБ. Multipart загружает файлы без поля action. Проверяйте статус каждого файла. До 8 МиБ на файл, не более 500 активных изображений и 64 МиБ на набор.",
+        "parameters": [
+          {
+            "name": "X-CSRFToken",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Токен из формы текущей сессии"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Command"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "project": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "images": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "binary"
+                    },
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "project",
+                  "images"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Результат операции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Перенаправление на вход"
+          },
+          "400": {
+            "description": "Ошибка данных",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Нет прав или неверный CSRF. Ответ может быть HTML."
+          },
+          "404": {
+            "description": "Объект не найден или недоступен"
+          },
+          "405": {
+            "description": "Метод не поддерживается"
+          },
+          "401": {
+            "description": "Нет авторизованной сессии в режиме кабинетов",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/visionlab/school/{project_id}/images/{task_id}/": {
+      "get": {
+        "operationId": "image",
+        "summary": "Прочитать изображение задания",
+        "description": "Ученик видит только активные файлы назначенного проекта.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Идентификатор"
+          },
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Идентификатор"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Исходный файл",
+            "content": {
+              "image/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Перенаправление на вход"
+          },
+          "400": {
+            "description": "Ошибка данных",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Нет прав или неверный CSRF. Ответ может быть HTML."
+          },
+          "404": {
+            "description": "Объект не найден или недоступен"
+          },
+          "405": {
+            "description": "Метод не поддерживается"
+          },
+          "401": {
+            "description": "Нет авторизованной сессии в режиме кабинетов",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/visionlab/projects/{project_id}/experiments/": {
+      "get": {
+        "operationId": "experiments",
+        "summary": "История, примеры и веса",
+        "description": "examples имеет приоритет над download. Расширение файла весов .pt.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Идентификатор"
+          },
+          {
+            "name": "learner",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Чтение запусков ученика персоналом"
+          },
+          {
+            "name": "examples",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ID завершённого запуска"
+          },
+          {
+            "name": "download",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ID завершённого запуска"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "История либо выбранный артефакт",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Runs"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Examples"
+                    }
+                  ]
+                }
+              },
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Перенаправление на вход"
+          },
+          "400": {
+            "description": "Ошибка данных",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Нет прав или неверный CSRF. Ответ может быть HTML."
+          },
+          "404": {
+            "description": "Объект не найден или недоступен"
+          },
+          "405": {
+            "description": "Метод не поддерживается"
+          },
+          "409": {
+            "description": "Ошибка проверки артефакта",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет авторизованной сессии в режиме кабинетов",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "run",
+        "summary": "Запуск, отмена или прогноз",
+        "description": "JSON до 4096 байт. При predict отправьте изображение до 8 МиБ. Ожидание результата до 15 секунд.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Идентификатор"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "description": "Повтор той же конфигурации не создаёт дубликат"
+          },
+          {
+            "name": "predict",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ID готового запуска для multipart"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/Config"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "cancel": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "cancel"
+                    ]
+                  }
+                ]
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "image": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "required": [
+                  "image"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Повтор, отмена или прогноз",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Runs"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Prediction"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "В очереди",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Runs"
+                }
+              }
+            },
+            "headers": {
+              "X-VisionLab-Run": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Перенаправление на вход"
+          },
+          "400": {
+            "description": "Ошибка данных",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Нет прав или неверный CSRF. Ответ может быть HTML."
+          },
+          "404": {
+            "description": "Объект не найден или недоступен"
+          },
+          "405": {
+            "description": "Метод не поддерживается"
+          },
+          "409": {
+            "description": "Конфликт состояния, ключа или лимита",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Тренер недоступен или истекло ожидание",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет авторизованной сессии в режиме кабинетов",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "sessionid"
+      }
+    },
+    "schemas": {
+      "Ready": {
+        "type": "object",
+        "properties": {
+          "ready": {
+            "type": "boolean"
+          },
+          "trainer": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ready"
+        ],
+        "example": {
+          "ready": true,
+          "trainer": true
+        }
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "example": {
+          "error": "Эксперимент уже завершён."
+        }
+      },
+      "Template": {
+        "type": "object",
+        "properties": {
+          "epochs": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "activation": {
+            "type": "string",
+            "enum": [
+              "ReLU",
+              "Tanh",
+              "Sigmoid"
+            ]
+          },
+          "widths": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "enum": [
+                16,
+                32,
+                64,
+                128
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 5
+          },
+          "size": {
+            "type": "integer",
+            "enum": [
+              48,
+              64,
+              96
+            ]
+          },
+          "schema_version": {
+            "type": "integer",
+            "enum": [
+              1
+            ]
+          },
+          "task": {
+            "type": "integer",
+            "enum": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        "required": [
+          "epochs",
+          "activation",
+          "widths"
+        ]
+      },
+      "Config": {
+        "type": "object",
+        "properties": {
+          "epochs": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "activation": {
+            "type": "string",
+            "enum": [
+              "ReLU",
+              "Tanh",
+              "Sigmoid"
+            ]
+          },
+          "widths": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "enum": [
+                16,
+                32,
+                64,
+                128
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 5
+          },
+          "size": {
+            "type": "integer",
+            "enum": [
+              48,
+              64,
+              96
+            ]
+          },
+          "schema_version": {
+            "type": "integer",
+            "enum": [
+              1
+            ]
+          },
+          "task": {
+            "type": "integer",
+            "enum": [
+              0,
+              1,
+              2
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "project",
+              "demo"
+            ]
+          }
+        },
+        "required": [
+          "epochs",
+          "activation",
+          "widths",
+          "task",
+          "source"
+        ],
+        "additionalProperties": false,
+        "description": "Курс требует project и соответствия лимитам. Для детекции 1–4 слоя, сегментации 2–4 и до 64 каналов. size только для пространственных задач.",
+        "example": {
+          "source": "project",
+          "task": 0,
+          "epochs": 5,
+          "widths": [
+            16,
+            32
+          ],
+          "activation": "ReLU"
+        }
+      },
+      "Annotation": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "choices"
+                ]
+              },
+              "value": {
+                "type": "object",
+                "properties": {
+                  "choices": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "minItems": 1,
+                    "maxItems": 1
+                  }
+                },
+                "required": [
+                  "choices"
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "value"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "rectanglelabels"
+                ]
+              },
+              "value": {
+                "type": "object",
+                "properties": {
+                  "rectanglelabels": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "minItems": 1,
+                    "maxItems": 1
+                  },
+                  "x": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "y": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "width": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "height": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  }
+                },
+                "required": [
+                  "rectanglelabels",
+                  "x",
+                  "y",
+                  "width",
+                  "height"
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "value"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "polygonlabels"
+                ]
+              },
+              "value": {
+                "type": "object",
+                "properties": {
+                  "polygonlabels": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "minItems": 1,
+                    "maxItems": 1
+                  },
+                  "points": {
+                    "type": "array",
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "minItems": 3,
+                    "maxItems": 4096
+                  }
+                },
+                "required": [
+                  "polygonlabels",
+                  "points"
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "value"
+            ]
+          }
+        ]
+      },
+      "Dashboard": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "teacher",
+              "student"
+            ]
+          },
+          "projects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Course"
+            }
+          },
+          "email": {
+            "type": "string"
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "monitor": {
+            "type": "object"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "queue": {
+            "type": "object"
+          },
+          "online": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "role",
+          "projects",
+          "email"
+        ]
+      },
+      "Course": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "minItems": 1,
+            "maxItems": 20,
+            "uniqueItems": true
+          },
+          "kind": {
+            "type": "integer",
+            "enum": [
+              0,
+              1,
+              2
+            ]
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "tasks": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "template": {
+            "type": "object"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "metadata": {
+            "type": "object"
+          },
+          "done": {
+            "type": "integer"
+          },
+          "progress": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "labels",
+          "kind",
+          "tasks",
+          "archived"
+        ]
+      },
+      "Answers": {
+        "type": "object",
+        "properties": {
+          "answers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/Annotation"
+              }
+            }
+          }
+        },
+        "required": [
+          "answers"
+        ]
+      },
+      "Files": {
+        "type": "object",
+        "properties": {
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "required": [
+          "files"
+        ]
+      },
+      "Quality": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer"
+          },
+          "valid": {
+            "type": "integer"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "counts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "sizes": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          }
+        },
+        "required": [
+          "total",
+          "valid",
+          "errors",
+          "warnings",
+          "counts",
+          "sizes"
+        ]
+      },
+      "Result": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "required": [
+          "ok"
+        ]
+      },
+      "Run": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "preparing",
+              "running",
+              "stopping",
+              "interrupted",
+              "done",
+              "cancelled",
+              "failed"
+            ]
+          },
+          "config": {
+            "$ref": "#/components/schemas/Config"
+          },
+          "started": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "epoch": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "loss": {
+                  "type": "number"
+                },
+                "accuracy": {
+                  "type": "number"
+                },
+                "trainLoss": {
+                  "type": "number"
+                },
+                "secondary": {
+                  "type": "number",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "epoch",
+                "loss"
+              ]
+            }
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "testAccuracy": {
+            "type": "number"
+          },
+          "testLoss": {
+            "type": "number"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "state"
+        ]
+      },
+      "Runs": {
+        "type": "object",
+        "properties": {
+          "runs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Run"
+            }
+          }
+        },
+        "required": [
+          "runs"
+        ]
+      },
+      "Examples": {
+        "type": "object",
+        "properties": {
+          "samples": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "samples"
+        ]
+      },
+      "Prediction": {
+        "type": "object",
+        "required": [
+          "preview",
+          "items"
+        ],
+        "properties": {
+          "preview": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "Role": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "role"
+            ]
+          },
+          "user": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "teacher",
+              "student"
+            ]
+          }
+        },
+        "required": [
+          "action",
+          "user",
+          "role"
+        ],
+        "description": "Только администратор. Нельзя изменить роль владельца организации."
+      },
+      "Group": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "group"
+            ]
+          },
+          "group": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "title": {
+            "type": "string"
+          },
+          "students": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "required": [
+          "action",
+          "title",
+          "students"
+        ],
+        "description": "Без group создаётся новая группа."
+      },
+      "Create": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "create"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 100
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 1500
+          },
+          "epochs": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "blocks": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "channels": {
+            "type": "integer",
+            "enum": [
+              16,
+              32,
+              64,
+              128
+            ]
+          },
+          "smallSample": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 500
+          },
+          "imbalance": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 20
+          },
+          "template": {
+            "$ref": "#/components/schemas/Template"
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "students": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "kind": {
+            "type": "integer",
+            "enum": [
+              0,
+              1,
+              2
+            ]
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "minItems": 1,
+            "maxItems": 20,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "action",
+          "title",
+          "kind",
+          "labels",
+          "template",
+          "epochs",
+          "channels",
+          "blocks"
+        ]
+      },
+      "Configure": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "configure"
+            ]
+          },
+          "project": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "epochs": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "blocks": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "channels": {
+            "type": "integer",
+            "enum": [
+              16,
+              32,
+              64,
+              128
+            ]
+          },
+          "smallSample": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 500
+          },
+          "imbalance": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 20
+          },
+          "template": {
+            "$ref": "#/components/schemas/Template"
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "students": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "kind": {
+            "type": "integer",
+            "enum": [
+              0,
+              1,
+              2
+            ]
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "minItems": 1,
+            "maxItems": 20,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "action",
+          "project",
+          "template",
+          "epochs",
+          "channels",
+          "blocks"
+        ],
+        "description": "При смене схемы нужен updatedAt. Передавайте полный список назначений."
+      },
+      "EditProject": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "edit_project"
+            ]
+          },
+          "project": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "title": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 100
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 1500
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "action",
+          "project",
+          "title",
+          "description",
+          "updatedAt"
+        ]
+      },
+      "Archive": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "archive"
+            ]
+          },
+          "project": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "archived": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "action",
+          "project",
+          "archived"
+        ]
+      },
+      "DeleteProject": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "delete_project"
+            ]
+          },
+          "project": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "confirmation": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "action",
+          "project",
+          "confirmation",
+          "updatedAt"
+        ],
+        "description": "Только администратор. Пустой архивный проект, confirmation совпадает с названием."
+      },
+      "Exclude": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "exclude"
+            ]
+          },
+          "project": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "task": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "excluded": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "action",
+          "project",
+          "task",
+          "excluded"
+        ]
+      },
+      "Reset": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "reset"
+            ]
+          },
+          "project": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "user": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "run": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "project",
+          "user",
+          "run"
+        ],
+        "description": "Перенос завершённого запуска в архив."
+      },
+      "Answer": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "answer"
+            ]
+          },
+          "project": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "task": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "result": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Annotation"
+            },
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "action",
+          "project",
+          "task",
+          "result"
+        ],
+        "description": "Весь ответ на задание. Пустой массив очищает ответ.",
+        "example": {
+          "action": "answer",
+          "project": 1,
+          "task": 1,
+          "result": [
+            {
+              "type": "choices",
+              "value": {
+                "choices": [
+                  "Blue"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "Command": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/Role"
+          },
+          {
+            "$ref": "#/components/schemas/Group"
+          },
+          {
+            "$ref": "#/components/schemas/Create"
+          },
+          {
+            "$ref": "#/components/schemas/Configure"
+          },
+          {
+            "$ref": "#/components/schemas/EditProject"
+          },
+          {
+            "$ref": "#/components/schemas/Archive"
+          },
+          {
+            "$ref": "#/components/schemas/DeleteProject"
+          },
+          {
+            "$ref": "#/components/schemas/Exclude"
+          },
+          {
+            "$ref": "#/components/schemas/Reset"
+          },
+          {
+            "$ref": "#/components/schemas/Answer"
+          }
+        ]
+      }
+    }
+  }
+}
