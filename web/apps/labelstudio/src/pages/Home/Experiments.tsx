@@ -280,7 +280,8 @@ export function Experiments({ project, draft, results, course, learner, save, re
         </select>
       </label>}
       {run && <article>
-        <h3 aria-live="polite">{states[run.state]} · {run.metrics.length} из {run.config.epochs} эпох</h3>
+        <h3 aria-live="polite">{states[run.state]} · {run.metrics.length} из {run.config.epochs} эпох
+          {run.config.epochs > 0 && ` · ${Math.floor(100 * run.metrics.length / run.config.epochs)}%`}</h3>
         <p>Код запуска · <code>{run.id}</code>
           {run.maxAttempts && <> · Попытки — {run.attempt ?? 0} из {run.maxAttempts}</>}</p>
         {run.state === "preparing" && <p role="status">Готовим изображения и модель к первой эпохе.</p>}

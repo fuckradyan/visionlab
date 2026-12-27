@@ -88,6 +88,22 @@ async function main(browser){
   const teacher=await auth("tutor"), student=await auth("anna"), other=await auth("second");
   const admin=await auth("adminqa");
   await admin.get(school);
+  const setup=await browser.newPage({storageState:await teacher.http.storageState()});
+  await setup.goto(host+"/?school=1&view=teacher&panel=new");
+  const preset=setup.getByLabel("Шаблон проекта");
+  for(const [id,kind,labels] of [
+    ["animal-boxes","1","Кошка, Собака, Птица, Другое"],
+    ["animals","0","Кошка, Собака, Птица"],
+    ["","0","Круг, Квадрат"],
+  ]){
+    await preset.selectOption(id);
+    await setup.waitForFunction(value=>document.querySelector('input[name="labels"]')?.value===value,labels);
+    assert.equal(await setup.getByLabel("Тип задачи").inputValue(),kind);
+    assert.equal(await setup.locator('input[name="labels"]').inputValue(),labels);
+    assert.equal(Boolean(await setup.locator('textarea[name="description"]').inputValue()),Boolean(id));
+  }
+  await setup.close();
+  console.log("Animal templates and reset PASS");
   const people=(await teacher.get(school)).people;
   const uid=n=>people.find(p=>p.email===n+"@example.test").id;
   await teacher.post(school,{action:"group",title:"Acceptance",students:[uid("anna")]});
@@ -212,6 +228,7 @@ async function main(browser){
   const finished=await state(student,cls,next.id,"done");
   assert.equal(finished.dataset.version,trained.dataset.version);
   await open(cls,"results");
+  await page.getByRole("heading",{name:/5 из 5 эпох · 100%/}).waitFor();
   await page.getByLabel("Сравнить с экспериментом").selectOption(first.id);
   await page.getByText(/Разница по метрике/).waitFor();
   const diff=await page.locator("tr.vl-diff").filter({hasText:"Эпохи"}).first().innerText();
