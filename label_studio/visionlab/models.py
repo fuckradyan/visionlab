@@ -26,6 +26,7 @@ class Course(models.Model):
     groups = models.ManyToManyField('visionlab.Cohort', blank=True, related_name='+')
     students = models.ManyToManyField('users.User', blank=True, related_name='+')
     archived = models.BooleanField(default=False)
+    parallel_limit = models.PositiveSmallIntegerField(null=True, blank=True)
     epochs = models.PositiveSmallIntegerField(default=20)
     channels = models.PositiveSmallIntegerField(default=64)
     blocks = models.PositiveSmallIntegerField(default=4)

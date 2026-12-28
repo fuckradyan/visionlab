@@ -80,6 +80,8 @@ def dashboard(user, level, query=None):
         data["monitor"] = monitor.overview(ROOT, org.pk)
         data["events"] = list(SchoolEvent.objects.filter(organization=org).order_by("-pk").values(
             "action", "actor__email", "details", "created")[:20])
+    caps = dispatch.limits()
+    data["parallelCeiling"] = min(caps["project"], caps["global"])
     visible = list(courses(user, level).select_related("project__created_by").order_by("archived", "-pk"))
     edits = project_edits(org, [course.project_id for course in visible])
     if staff:
@@ -96,6 +98,8 @@ def dashboard(user, level, query=None):
                 "blocks": course.blocks, "channels": course.channels, "template": course.template,
                 "smallSample": course.small_sample, "imbalance": course.imbalance,
                 "archived": course.archived, "tasks": tasks, "done": counts.get(user.pk, 0)}
+        if course.parallel_limit is not None:
+            item["parallelLimit"] = course.parallel_limit
         edit = edits.get(project.pk)
         item["metadata"] = {
             "owner": project_person(project.created_by, staff),
@@ -188,6 +192,14 @@ def configure(course, data, students, groups):
     require(1 <= course.epochs <= 50 and course.channels in (16, 32, 64, 128)
             and (course.kind != 2 or course.channels <= 64)
             and (2 if course.kind == 2 else 1) <= course.blocks <= (5 if not course.kind else 4))
+    limit = data.get("parallelLimit", course.parallel_limit)
+    require(limit is None or (type(limit) is int and 1 <= limit <= 32),
+            "Лимит параллельных заданий должен быть целым числом от 1 до 32.")
+    if limit != course.parallel_limit:
+        require(not any(run["state"] in dispatch.ACTIVE for _, run in
+                        dispatch.entries(ROOT, {str(course.project_id)})),
+                "Перед изменением лимита дождитесь завершения заданий проекта.")
+        course.parallel_limit = limit
     course.small_sample = data.get("smallSample", course.small_sample)
     course.imbalance = data.get("imbalance", course.imbalance)
     require(type(course.small_sample) is int and 5 <= course.small_sample <= 500
@@ -361,7 +373,11 @@ def change(request, user, level, data):
                     project.label_config = config(kind, labels)
                     project.save(update_fields=["label_config", "updated_at"])
                     details["schema"] = "Изменены тип задачи или классы"
+            previous_limit = course.parallel_limit
             configure(course, data, students, groups)
+            if previous_limit != course.parallel_limit:
+                details["parallelLimit"] = course.parallel_limit
+                project.save(update_fields=["updated_at"], recalc=False)
         elif action == "edit_project":
             require(set(data) == {"action", "project", "title", "description", "updatedAt"})
             require(type(data["project"]) is int and isinstance(data["updatedAt"], str))

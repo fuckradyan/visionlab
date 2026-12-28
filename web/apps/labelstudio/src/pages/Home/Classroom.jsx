@@ -83,6 +83,7 @@ function Settings({ data, course, save, close }) {
         labels: course?.schemaLocked ? course.labels : String(f.get("labels")).split(",").map(s => s.trim()),
         groups: f.getAll("groups").map(Number), students: f.getAll("students").map(Number),
         smallSample: n("smallSample"), imbalance: n("imbalance"),
+        parallelLimit: f.get("parallelLimit") === "" ? null : n("parallelLimit"),
         epochs: n("epochs"), channels: n("channels"), blocks: n("blocks"),
         template: { ...(kind ? { size: n("size") } : {}), widths: String(f.get("widths")).trim().split(/[ ,]+/).map(Number),
           activation: f.get("activation"), epochs: n("initial") },
@@ -119,6 +120,10 @@ function Settings({ data, course, save, close }) {
       </div>
       <h3>Ограничения для учеников</h3>
       <div className="vl-line" key={source + ":" + kind}>
+        <label>Одновременных заданий в проекте
+          <input name="parallelLimit" type="number" min={1} max={32} placeholder="По настройкам стенда"
+            aria-describedby="parallel-help" defaultValue={defaults?.parallelLimit ?? ""} />
+        </label>
         <label>Эпохи до<input name="epochs" type="number" min={1} max={50} required defaultValue={defaults?.epochs ?? 20} /></label>
         <label>Блоки до<input name="blocks" type="number" min={spec.min} max={spec.max} required defaultValue={defaults?.blocks ?? 4} /></label>
         {kind !== 0 && <label>Размер по умолчанию и максимум<select name="size" defaultValue={defaults?.template?.size ?? 48}>
@@ -127,6 +132,8 @@ function Settings({ data, course, save, close }) {
         <label>Каналы до<select name="channels" defaultValue={defaults?.channels ?? 64}>
           {spec.widths.map(n => <option key={n}>{n}</option>)}</select></label>
       </div>
+      <small id="parallel-help">От 1 до 32. Пустое поле оставляет лимит стенда. Сейчас стенд разрешает до {data.parallelCeiling} одновременно.
+        Лишние задания ждут в очереди. Меняйте лимит после завершения всех заданий проекта.</small>
       <h3>Предупреждения о данных</h3>
       <div className="vl-line" key={"warnings-" + source}>
         <label>Изображений меньше<input type="number" required name="smallSample" min={5} max={500} defaultValue={defaults?.smallSample ?? 30} /></label>

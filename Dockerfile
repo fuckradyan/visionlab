@@ -34,6 +34,7 @@ RUN apt-get update && \
     apt-get install -y --no-install-recommends git ca-certificates && \
     rm -rf /var/lib/apt/lists/*
 
+COPY web/vendor/owner-document ./vendor/owner-document
 COPY web/package.json \
      web/bun.lock \
      ./
@@ -41,6 +42,8 @@ RUN --mount=type=cache,target=/root/.bun/install/cache,id=bun-install-cache-lso,
     bun install --frozen-lockfile --prefer-offline
 
 COPY web ./
+COPY --from=node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 /usr/local/bin/node /usr/local/bin/node
+RUN node visionlab-xpath.cjs
 RUN bun visionlab-inventory.mjs
 # Target path for django-manifest-plugin → label_studio/core/static/js/manifest.json (collectstatic input).
 RUN mkdir -p /label-studio/label_studio/core/static/js

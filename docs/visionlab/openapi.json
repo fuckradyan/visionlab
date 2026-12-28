@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "VisionLab • Учебный API",
-    "version": "0.11.0-rc.1",
+    "version": "0.12.4",
     "description": "Маршруты VisionLab этапа 11. Войдите через /user/login/. Используется Django-сессия. Authorization в режиме кабинетов не поддерживается. Ответы снабжены X-Request-ID. Стандартные маршруты Label Studio вне этой спецификации."
   },
   "servers": [
@@ -1184,6 +1184,11 @@
           },
           "pagination": {
             "$ref": "#/components/schemas/Pagination"
+          },
+          "parallelCeiling": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 32
           }
         },
         "required": [
@@ -1252,6 +1257,11 @@
             "items": {
               "type": "object"
             }
+          },
+          "parallelLimit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 32
           }
         },
         "required": [
@@ -1428,6 +1438,65 @@
             "type": "array",
             "items": {
               "type": "string"
+            }
+          },
+          "createdAt": {
+            "type": "integer"
+          },
+          "trainingStartedAt": {
+            "type": "integer"
+          },
+          "finished": {
+            "type": "integer"
+          },
+          "durationSeconds": {
+            "type": "number",
+            "minimum": 0
+          },
+          "parallelLimit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 32
+          },
+          "appRevision": {
+            "type": "string"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "state": {
+                  "type": "string"
+                },
+                "at": {
+                  "type": "integer"
+                },
+                "actor": {
+                  "type": "string",
+                  "enum": [
+                    "user",
+                    "scheduler",
+                    "trainer"
+                  ]
+                },
+                "actorId": {
+                  "type": "integer"
+                },
+                "attempt": {
+                  "type": "integer"
+                },
+                "reason": {
+                  "type": "string"
+                },
+                "durationSeconds": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "timeoutSeconds": {
+                  "type": "integer"
+                }
+              }
             }
           }
         },
@@ -1632,6 +1701,13 @@
             "minItems": 1,
             "maxItems": 20,
             "uniqueItems": true
+          },
+          "parallelLimit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 32,
+            "nullable": true,
+            "description": "null возвращает лимит стенда. Пропущенное поле при правке оставляет прежнее значение."
           }
         },
         "required": [
@@ -1726,6 +1802,13 @@
             "minItems": 1,
             "maxItems": 20,
             "uniqueItems": true
+          },
+          "parallelLimit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 32,
+            "nullable": true,
+            "description": "null возвращает лимит стенда. Пропущенное поле при правке оставляет прежнее значение."
           }
         },
         "required": [

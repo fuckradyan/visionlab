@@ -103,6 +103,39 @@ class DispatchTests(unittest.TestCase):
         write(folder / "status.json", {"id": name, "state": "queued", "started": int(time.time())})
         return folder
 
+    def test_time_excludes_queue_and_retry_wait(self):
+        status = {}
+        with patch("jobs.time.time", side_effect=[1, 2, 5, 6.5, 7, 9, 10, 14]):
+            transition(status, "queued", actor="user", user_id=42)
+            for state in ("preparing", "running", "interrupted", "queued", "preparing", "running", "done"):
+                transition(status, state)
+        self.assertEqual(status["events"][0]["actorId"], 42)
+        self.assertEqual(status["createdAt"], 1)
+        self.assertEqual(status["trainingStartedAt"], 5)
+        self.assertEqual(status["finished"], 14)
+        self.assertEqual(status["durationSeconds"], 5.5)
+        self.assertEqual(status["events"][-1]["durationSeconds"], 4)
+
+    def test_cancel_before_start_has_no_fake_training_time(self):
+        folder = self.put("100")
+        self.assertTrue(dispatch.cancel(self.root, folder, user_id=1))
+        status = read(folder / "status.json")
+        self.assertNotIn("trainingStartedAt", status)
+        self.assertNotIn("durationSeconds", status)
+        self.assertEqual(status["events"][-1]["actorId"], 1)
+
+    def test_project_limit_and_server_ceiling(self):
+        os.environ.update(VISIONLAB_GLOBAL_LIMIT="4", VISIONLAB_PROJECT_LIMIT="2")
+        for i in range(5):
+            folder = self.put(str(i), user=str(i+1), project="1" if i < 2 else "2")
+            path = folder / "status.json"
+            write(path, {**read(path), "parallelLimit": 1 if i < 2 else 3})
+        for name in ("0", "2", "3"):
+            folder, _, lease = dispatch.claim(self.root)
+            self.addCleanup(lease.close)
+            self.assertEqual(folder.name, name)
+        self.assertIsNone(dispatch.claim(self.root))
+
     def start_worker(self, folder):
         (folder / "entered").unlink(missing_ok=True)
         proc = mp.get_context("spawn").Process(target=dispatch.run_next, args=(self.root, pause_training))
@@ -147,7 +180,7 @@ class DispatchTests(unittest.TestCase):
         self.assertEqual(status["attempt"], 2)
         self.assertEqual([e["attempt"] for e in status["events"]], [1, 1, 1, 1, 2, 2, 2])
         self.assertEqual([e.get("reason") for e in status["events"]],
-                         [None, None, "worker_lost", "retry", None, None, None])
+                         ["claimed", "prepared", "worker_lost", "retry", "claimed", "prepared", "completed"])
         self.assertEqual([e["state"] for e in status["events"]],
                          ["preparing", "running", "interrupted", "queued", "preparing", "running", "done"])
         self.assertTrue(dispatch.run_next(self.root, complete))

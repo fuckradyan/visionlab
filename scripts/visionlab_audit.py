@@ -61,7 +61,7 @@ def audit(snapshot):
                 raise ValueError((row, package["conflicts"]))
             if package.get("license") in (None, "", "UNKNOWN"):
                 unknown.append(row)
-            private = name == "label-studio" or (
+            private = name in ("label-studio", "@visionlab/owner-document") or (
                 name.startswith("@humansignal/") and name != "@humansignal/audio-file-decoder"
             )
             (skipped if private else rows).append(row)

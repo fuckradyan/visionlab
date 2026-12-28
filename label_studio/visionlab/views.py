@@ -6,6 +6,11 @@ from pathlib import Path
 from uuid import uuid4
 
 from core.middleware import enforce_csrf_checks
+
+try:
+    from core.version_ import info as build_info
+except ImportError:
+    build_info = {}
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import DatabaseError, connection, transaction
@@ -198,7 +203,7 @@ def experiments(request, project_id):
             if isinstance(data, dict) and "cancel" in data:
                 if not active or data["cancel"] != active["id"]:
                     return error("Эксперимент уже завершён.", 409)
-                if not dispatch.cancel(ROOT, base / active["id"]):
+                if not dispatch.cancel(ROOT, base / active["id"], user_id=request.user.pk):
                     return error("Эксперимент уже завершён.", 409)
                 return JsonResponse({"runs": history(base)})
             data = validate(data)
@@ -227,10 +232,15 @@ def experiments(request, project_id):
             run_id = f"{time.time_ns()}-{uuid4().hex[:8]}"
             status = {"id": run_id, "started": int(time.time()), "config": data, "metrics": []}
             status["requestId"] = request.visionlab_id
+            revision = build_info.get("commit")
+            if revision and revision != "N/A":
+                status["appRevision"] = revision
+            if course and course.parallel_limit is not None:
+                status["parallelLimit"] = course.parallel_limit
             status["maxAttempts"] = dispatch.limits()["attempts"]
             if digest:
                 status["requestHash"] = digest
-            transition(status, "queued")
+            transition(status, "queued", actor="user", user_id=request.user.pk)
             with tempfile.TemporaryDirectory(dir=ROOT) as temp:
                 folder = Path(temp)
                 if data["source"] == "project":

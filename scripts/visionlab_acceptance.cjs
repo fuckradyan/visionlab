@@ -53,9 +53,14 @@ function png(i,kind) {
 async function auth(name) {
   const http=await request.newContext({baseURL:host,timeout:15000});
   const csrf=async()=> (await http.storageState()).cookies.find(c=>c.name.includes("csrf")).value;
-  await http.get("/user/login/");
+  const loginPage=await http.get("/user/login/");
+  assert.equal(loginPage.headers()["x-frame-options"],"DENY");
   const login=await http.post("/user/login/",{maxRedirects:0,form:{email:name+"@example.test",password,csrfmiddlewaretoken:await csrf()}});
   assert.equal(login.status(),302);
+  const dashboard=await http.get(school,{headers:{Origin:"https://unrelated.example.test"}});
+  assert.equal(dashboard.status(),200);
+  assert.equal(dashboard.headers()["access-control-allow-origin"],undefined);
+  assert.match(dashboard.headers()["cache-control"],/no-store/);
   async function send(path, options={}, status=200) {
     const res=await http.fetch(path,{...options,headers:{"X-CSRFToken":await csrf(),...options.headers}});
     assert.equal(res.status(),status,path+" "+res.status()+" "+(await res.text()).slice(0,160));
@@ -121,7 +126,21 @@ async function main(browser){
       assert.deepEqual(course.groups,[group]);
       assert.equal(course.epochs,5);
       assert.deepEqual(course.labels,["Blue","Red"]);
-      pass(1,{pid,group,limit:course.epochs});
+      const edit=await browser.newPage({storageState:await teacher.http.storageState(),viewport:{width:1366,height:768}});
+      const editUrl=host+"/?school=1&view=teacher&panel=edit&project="+pid;
+      await edit.goto(editUrl);
+      const cap=edit.getByLabel("Одновременных заданий в проекте");
+      await cap.fill("0");
+      assert.equal(await cap.evaluate(input=>input.checkValidity()),false);
+      await cap.fill("1");
+      const saved=edit.waitForResponse(r=>r.url()===host+school&&r.request().method()==="POST");
+      await edit.getByRole("button",{name:"Сохранить",exact:true}).click();
+      assert.equal((await saved).status(),200);
+      await edit.goto(editUrl);
+      await cap.waitFor();
+      assert.equal(await cap.inputValue(),"1");
+      await edit.close();
+      pass(1,{pid,group,limit:course.epochs,parallelLimit:1});
     }
     const u=index===3?other:student;
     const count=kind===2?15:kind===1?30:10;
@@ -193,6 +212,12 @@ async function main(browser){
   const trained=await state(student,cls,first.id,"done");
   const history=trained.events.map(e=>e.state);
   assert.deepEqual(history,["queued","preparing","running","done"]);
+  assert.equal(trained.parallelLimit,1);
+  assert.deepEqual(trained.events.map(e=>e.actor),["user","scheduler","trainer","trainer"]);
+  assert.equal(trained.events[0].actorId,uid("anna"));
+  assert.ok(trained.events.every(e=>e.reason));
+  assert.ok(trained.createdAt<=trained.trainingStartedAt&&trained.trainingStartedAt<=trained.finished);
+  assert.ok(Number.isFinite(trained.durationSeconds)&&trained.durationSeconds>=0);
   pass(3,{id:first.id,history});
   const examples=async(pid,id)=>(await student.get(runs(pid)+"?examples="+id)).samples;
   const samples=await examples(cls,first.id);
@@ -229,6 +254,10 @@ async function main(browser){
   assert.equal(finished.dataset.version,trained.dataset.version);
   await open(cls,"results");
   await page.getByRole("heading",{name:/5 из 5 эпох · 100%/}).waitFor();
+  await page.getByText("История обучения",{exact:true}).click();
+  const timeline=await page.locator(".vl-history").innerText();
+  for(const key of ["Пользователь","Диспетчер","Сервис обучения","Время обучения","Начало обучения","Завершение"])
+    assert.ok(timeline.includes(key),key);
   await page.getByLabel("Сравнить с экспериментом").selectOption(first.id);
   await page.getByText(/Разница по метрике/).waitFor();
   const diff=await page.locator("tr.vl-diff").filter({hasText:"Эпохи"}).first().innerText();
@@ -306,7 +335,7 @@ async function main(browser){
   assert.equal((await other.get(runs(second))).runs[0].state,"queued");
   await student.post(runs(mask),{cancel:current.id});
   const cancelled=await state(student,mask,current.id,"cancelled");
-  assert.ok(cancelled.events.some(e=>e.state==="stopping"));
+  assert.ok(cancelled.events.some(e=>e.state==="stopping"&&e.actor==="user"&&e.actorId===uid("anna")));
   await state(other,second,queued.id,"done");
   pass(16,{id:current.id,state:cancelled.state});
   pass(17,{id:queued.id,queued:true,finished:true});

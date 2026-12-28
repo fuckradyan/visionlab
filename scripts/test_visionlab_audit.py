@@ -40,6 +40,13 @@ class AuditTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             audit(self.items)
 
+    @patch("visionlab_audit.request", return_value={"results": [{}] * 4})
+    def test_local_dom_adapter_not_sent_to_registry(self, request):
+        self.items["frontend"].append(package("@visionlab/owner-document"))
+        report = audit(self.items)
+        self.assertIn(("frontend", "@visionlab/owner-document", "1.0"), report["skipped"])
+        self.assertNotIn("@visionlab/owner-document", str(request.call_args))
+
     def test_conflict_blocks_audit(self):
         self.items["trainer"][0]["conflicts"] = ["missing"]
         with self.assertRaises(ValueError):

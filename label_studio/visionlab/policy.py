@@ -63,6 +63,7 @@ class ClassroomMiddleware:
             response = self.get_response(request)
             route = getattr(request.resolver_match, "url_name", None)
         normalize_error(response)
+        response["Cache-Control"] = "private, no-store"
         response["X-Request-ID"] = request.visionlab_id
         code = response.status_code
         run = response.get("X-VisionLab-Run")

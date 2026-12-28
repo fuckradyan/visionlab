@@ -21,6 +21,11 @@ const states = {
 type Run = {
   id: string;
   started: number;
+  createdAt?: number;
+  trainingStartedAt?: number;
+  finished?: number;
+  durationSeconds?: number;
+  appRevision?: string;
   config: Draft & { source: "demo" | "project" };
   state: keyof typeof states;
   error?: string;
@@ -43,7 +48,7 @@ type Run = {
   attempt?: number;
   maxAttempts?: number;
   warnings?: string[];
-  events?: { state: keyof typeof states | "interrupted"; at: number; attempt?: number; timeoutSeconds?: number; reason?: keyof typeof reasons }[];
+  events?: { actor?: keyof typeof actors; state: keyof typeof states | "interrupted"; at: number; attempt?: number; timeoutSeconds?: number; reason?: keyof typeof reasons }[];
   dataset?: { version: string; seed: number; counts: Record<string, { train: number; validation: number; test: number }> };
 };
 
@@ -68,7 +73,13 @@ const active = (run?: Run) => !!run && ["queued", "preparing", "running", "stopp
 
 const date = (seconds: number) => new Date(seconds * 1000).toLocaleString("ru-RU");
 
+const actors = { user: "Пользователь", scheduler: "Диспетчер", trainer: "Сервис обучения" };
 const reasons = {
+  submitted: "Запрошено обучение.",
+  claimed: "Выделен свободный обработчик.",
+  prepared: "Данные и модель подготовлены.",
+  completed: "Результаты сохранены.",
+  cancelled: "Остановка подтверждена.",
   progress_timeout: "Превышено время ожидания прогресса.",
   worker_lost: "Процесс обучения прервался.",
   retry: "Задание вернулось в очередь для повторного запуска.",
@@ -80,12 +91,18 @@ const reasons = {
 function TrainingHistory({ run }: { run: Run }) {
   return <details className="vl-report vl-history">
     <summary>История обучения</summary>
+    <p>Создано · {date(run.createdAt ?? run.started)}</p>
+    {run.trainingStartedAt != null && <p>Начало обучения · {date(run.trainingStartedAt)}</p>}
+    {run.finished != null && <p>Завершение · {date(run.finished)}</p>}
+    {run.durationSeconds != null && <p>Время обучения за завершённые попытки · {run.durationSeconds.toLocaleString("ru-RU")} с</p>}
+    {run.appRevision && <p>Версия приложения · <code>{run.appRevision.slice(0, 12)}</code></p>}
     {run.events?.length ? <ol>
-      {run.events.map(({ state, at, attempt, reason, timeoutSeconds }, index) => (
+      {run.events.map(({ state, at, attempt, actor, reason, timeoutSeconds }, index) => (
         <li key={index} data-state={state}>
           <div className="vl-history-row">
             <strong>{state === "interrupted" ? "Запуск прерван" : states[state]}</strong>
             {attempt != null && attempt > 0 && state !== "queued" && <span>Попытка №{attempt}</span>}
+            <span>{actor ? actors[actor] : "Инициатор не записан"}</span>
             <time dateTime={new Date(at * 1000).toISOString()}>{date(at)}</time>
           </div>
           {reason && reasons[reason] && <div className="vl-history-note">

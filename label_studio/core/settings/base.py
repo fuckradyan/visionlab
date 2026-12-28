@@ -287,6 +287,11 @@ MIDDLEWARE = [
     'visionlab.policy.ClassroomMiddleware',
 ]
 
+# The local classroom uses same-origin sessions and does not embed external frames.
+VISIONLAB_CLASSROOM_ENABLED = os.getenv('VISIONLAB_CLASSROOM', '1') != '0'
+if VISIONLAB_CLASSROOM_ENABLED:
+    MIDDLEWARE.insert(0, 'django.middleware.clickjacking.XFrameOptionsMiddleware')
+
 # Extension points for downstream apps (e.g. enterprise features) to contribute extra noindex URL
 # patterns (NoindexUrlMiddleware) and secured contextlog view names without adding feature-specific
 # routes to OSS. Each is a tuple appended to the OSS defaults.
@@ -330,7 +335,7 @@ if allowed_origins := get_env_list('CORS_ALLOWED_ORIGINS'):
 elif allowed_origin_regexes := get_env_list('CORS_ALLOWED_ORIGIN_REGEXES'):
     CORS_ALLOWED_ORIGIN_REGEXES = allowed_origin_regexes
 else:
-    CORS_ALLOW_ALL_ORIGINS = get_bool_env('CORS_ALLOW_ALL_ORIGINS', True)
+    CORS_ALLOW_ALL_ORIGINS = get_bool_env('CORS_ALLOW_ALL_ORIGINS', not VISIONLAB_CLASSROOM_ENABLED)
 
 CORS_ALLOW_METHODS = [
     'DELETE',

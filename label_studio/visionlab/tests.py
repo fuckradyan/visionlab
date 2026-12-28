@@ -183,6 +183,20 @@ class SchoolTest(TestCase):
         self.assertEqual(denied.json()["code"], "not_found")
         self.assertIn("X-Request-ID", denied)
 
+    def test_classroom_response_protection(self):
+        login = self.client.get(reverse("user-login"))
+        self.assertEqual(login["X-Frame-Options"], "DENY")
+        response = self.client.get(self.url, HTTP_ORIGIN="https://unrelated.example.test")
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn("Access-Control-Allow-Origin", response)
+        self.assertIn("no-store", response["Cache-Control"])
+        self.assertEqual(response["X-Frame-Options"], "DENY")
+        self.client.defaults.pop(settings.CSRF_HEADER_NAME)
+        denied = self.client.post(self.url, {"action": "group", "title": "No token", "students": []},
+                                  content_type="application/json")
+        self.assertEqual(denied.status_code, 403)
+        self.assertFalse(Cohort.objects.filter(title="No token").exists())
+
     def test_request_log(self):
         self.login(self.a)
         with patch("builtins.print") as out:
@@ -197,6 +211,26 @@ class SchoolTest(TestCase):
         self.assertEqual(entry["status"], 403)
         self.assertEqual(entry["level"], "WARNING")
         self.assertGreaterEqual(entry["duration_ms"], 0)
+
+    def test_parallel_limit(self):
+        body = dict(action="configure", project=self.project.pk, epochs=5, blocks=2, channels=32,
+                    template={"epochs": 3, "widths": [16], "activation": "ReLU"}, groups=[self.group.pk])
+        for bad in (0, 33, True, 2.5, "1"):
+            self.send(400, **body, parallelLimit=bad)
+        self.send(**body, parallelLimit=2)
+        self.send(**body)
+        self.assertEqual(self.dashboard()["projects"][0]["parallelLimit"], 2)
+        self.login(self.a)
+        self.send(403, **body, parallelLimit=1)
+        write(self.root / "heartbeat", time.time())
+        with patch("visionlab.views.snapshot"):
+            res = self.client.post(self.runs, dict(task=0, source="project", **body["template"]),
+                                   content_type="application/json")
+        self.assertEqual(res.status_code, 202)
+        self.assertEqual(res.json()["runs"][0]["parallelLimit"], 2)
+        self.login(self.teacher)
+        self.send(400, **body, parallelLimit=None)
+        self.assertEqual(Course.objects.get().parallel_limit, 2)
 
     def test_retry_and_lost_trainer(self):
         self.login(self.a)
@@ -222,6 +256,8 @@ class SchoolTest(TestCase):
         run = self.client.get(self.runs).json()["runs"][0]
         self.assertTrue(run["offline"])
         self.assertEqual(run["events"][0]["state"], "queued")
+        self.assertEqual(run["events"][0]["actorId"], self.a.pk)
+        self.assertEqual(run["createdAt"], run["started"])
         write(self.root / "heartbeat", time.time())
         self.assertFalse(self.client.get(self.runs).json()["runs"][0]["offline"])
 

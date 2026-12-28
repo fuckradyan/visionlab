@@ -97,6 +97,9 @@ def save_snapshot(folder, status, rows, splits):
                     project=folder.parent.name, experiment=folder.name,
                     **{k: status[k] for k in ("config", "classes", "dataset", "training", "metricVersion",
                                               "dimensions", "trainerSha256", "torchVersion", "environment")})
+    for key in ("appRevision", "parallelLimit", "createdAt"):
+        if key in status:
+            snapshot[key] = status[key]
     if path.exists():
         previous = read(path)
         # Older snapshots only recorded images, split and seed. Never overwrite the original.

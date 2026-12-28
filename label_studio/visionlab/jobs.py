@@ -50,14 +50,36 @@ TRANSITIONS = {
 }
 
 
-def transition(status, state, *, reason=None):
+DEFAULT_REASONS = {
+    "queued": "submitted", "preparing": "claimed", "running": "prepared",
+    "stopping": "cancel_requested", "cancelled": "cancelled", "done": "completed",
+    "failed": "training_error", "interrupted": "worker_lost",
+}
+
+
+def transition(status, state, *, reason=None, actor="trainer", user_id=None):
     previous = status.get("state")
     if state not in TRANSITIONS.get(previous, ()):
         raise ValueError(f"Недопустимый переход состояния: {previous} → {state}")
     status["state"] = state
-    entry = {"state": state, "at": int(time.time()), "attempt": status.get("attempt", 0)}
-    if reason:
-        entry["reason"] = reason
+    now = time.time()
+    entry = {"state": state, "at": int(now), "attempt": status.get("attempt", 0),
+             "actor": actor, "reason": reason or DEFAULT_REASONS[state]}
+    if user_id is not None:
+        entry["actorId"] = user_id
+    if previous is None:
+        status["createdAt"] = status.get("started", int(now))
+    if state == "running":
+        status.setdefault("trainingStartedAt", int(now))
+        status["attemptStartedAt"] = now
+    if state in ("done", "cancelled", "failed", "interrupted"):
+        start = status.pop("attemptStartedAt", None)
+        if start is not None:
+            elapsed = max(0, now - start)
+            entry["durationSeconds"] = round(elapsed, 3)
+            status["durationSeconds"] = round(status.get("durationSeconds", 0) + elapsed, 3)
+        if state != "interrupted":
+            status["finished"] = int(now)
     status.setdefault("events", []).append(entry)
 
 

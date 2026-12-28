@@ -18,7 +18,7 @@ def snapshot():
                       'visionlab_course', 'visionlab_course_groups', 'visionlab_course_students'):
             fields = "to_jsonb(t)"
             if table == 'visionlab_course':
-                fields += " - 'small_sample' - 'imbalance'"
+                fields += " - 'small_sample' - 'imbalance' - 'parallel_limit'"
             cur.execute(f'SELECT ({fields})::text FROM "{table}" t ORDER BY t.id')
             digest = hashlib.sha256()
             for row, in cur:
@@ -54,7 +54,11 @@ MigrationExecutor(connection).migrate([('visionlab','0002_dataset')])
 assert snapshot() == before
 assert not DatasetImage.objects.exists()
 assert not Course.objects.exclude(small_sample=30, imbalance=3).exists()
-assert not MigrationExecutor(connection).migration_plan([('visionlab','0002_dataset')])
+target = [('visionlab', '0003_parallel_limit')]
+MigrationExecutor(connection).migrate(target)
+assert snapshot() == before
+assert not Course.objects.exclude(parallel_limit=None).exists()
+assert not MigrationExecutor(connection).migration_plan(target)
 check_projects()
-print('PASS: 0001 -> 0002, preserved legacy data, new defaults, no pending VisionLab migrations')
+print('PASS: 0001 -> 0002 -> 0003, preserved legacy data, new defaults, no pending VisionLab migrations')
 

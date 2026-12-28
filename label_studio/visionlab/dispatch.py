@@ -103,18 +103,17 @@ def stats(root, projects):
     return dict(counts, oldest=oldest, heartbeat=age(root), limits=limits(), failures=failures[:10])
 
 
-def finish(folder, status, state, *, reason=None):
+def finish(folder, status, state, *, reason=None, actor="trainer", user_id=None):
     if state == "cancelled" and status["state"] in ("preparing", "running"):
         # A worker may have exited before the cancellation request took the lock.
-        transition(status, "stopping", reason="cancel_requested")
+        transition(status, "stopping", actor="user", user_id=user_id)
     if state == "cancelled" and status["state"] != "stopping":
         reason = "cancel_requested"
-    transition(status, state, reason=reason)
-    status["finished"] = int(time.time())
+    transition(status, state, reason=reason, actor=actor, user_id=user_id)
     write(folder / "status.json", status)
 
 
-def cancel(root, folder):
+def cancel(root, folder, *, user_id=None):
     with mutex(root):
         status = read(folder / "status.json")
         if status["state"] not in ACTIVE:
@@ -122,11 +121,11 @@ def cancel(root, folder):
         (folder / "cancel").touch()
         lease = try_lock(folder)
         if not lease and status["state"] != "stopping":
-            transition(status, "stopping", reason="cancel_requested")
+            transition(status, "stopping", actor="user", user_id=user_id)
             write(folder / "status.json", status)
         if lease:
             with lease:
-                finish(folder, status, "cancelled")
+                finish(folder, status, "cancelled", actor="user", user_id=user_id)
         return True
 
 
@@ -152,16 +151,16 @@ def recover(folder, status, reason, attempts):
         finish(folder, status, "cancelled")
         return
     status.setdefault("attempt", 1)
-    transition(status, "interrupted", reason=reason)
+    transition(status, "interrupted", reason=reason, actor="scheduler")
     if reason == "progress_timeout" and status.get("timeoutSeconds"):
         status["events"][-1]["timeoutSeconds"] = status["timeoutSeconds"]
     if (folder / "cancel").exists():
         finish(folder, status, "cancelled")
     elif status["attempt"] >= attempts:
         status["error"] = "Исчерпан лимит попыток после прерывания обучения."
-        finish(folder, status, "failed", reason="attempts_exhausted")
+        finish(folder, status, "failed", reason="attempts_exhausted", actor="scheduler")
     else:
-        transition(status, "queued", reason="retry")
+        transition(status, "queued", reason="retry", actor="scheduler")
         write(folder / "status.json", status)
 
 
@@ -184,13 +183,15 @@ def claim(root):
                     continue
             if status.get("attempt", 0) >= cap["attempts"]:
                 status["error"] = "Исчерпан лимит попыток после прерывания обучения."
-                finish(folder, status, "failed", reason="attempts_exhausted")
+                finish(folder, status, "failed", reason="attempts_exhausted", actor="scheduler")
                 continue
             waiting.append((folder, status))
         if len(busy) >= cap["global"]:
             return None
         for folder, status in sorted(waiting, key=lambda pair: pair[0].name):
-            if sum(p.parent.name == folder.parent.name for p in busy) >= cap["project"]:
+            limit = status.get("parallelLimit")
+            project_cap = min(cap["project"], limit) if type(limit) is int and limit > 0 else cap["project"]
+            if sum(p.parent.name == folder.parent.name for p in busy) >= project_cap:
                 continue
             if sum(p.parent.parent == folder.parent.parent for p in busy) >= cap["user"]:
                 continue
@@ -205,7 +206,7 @@ def claim(root):
                 status.update(attempt=status.get("attempt", 0) + 1, maxAttempts=cap["attempts"],
                               metrics=[], claimed=int(time.time()))
                 status.pop("best", None)
-                transition(status, "preparing")
+                transition(status, "preparing", actor="scheduler")
                 write(folder / "status.json", status)
                 return folder, status, lease
             except BaseException:
