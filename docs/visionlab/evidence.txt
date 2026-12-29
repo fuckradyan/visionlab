@@ -1,139 +1,45 @@
-27.12.2026 • local stage 11 over b040e7c4f
-GitHub Actions (stage 10) https://github.com/fuckradyan/visionlab/actions/runs/52094830591 completed success
-
-AT • final data
-visionlab/app:at11 sha256:79042922291985824d33e1bd4c134034941d3696033f2a0a60340b94a6d5c3f5
-visionlab/trainer:at11 sha256:72c9d1018a5cd344f33c9f4db486d0678538cf1d02af87ebeaa6ba9aada839af
-AT-01 PASS {"pid":4,"group":1,"limit":5}
+VisionLab 12.5 • a9d343e18567767205e3ce1b268467744fd9fc53
+Локальные испытания, выдержка из 125at.log
+AT-01 PASS {"pid":4,"group":1,"limit":5,"parallelLimit":1}
 AT-02 PASS {"answers":10,"split":{"train":6,"validation":2,"test":2}}
 AT-15 PASS {"upload":"error","annotation":"У полигона нет площади. Проверьте вершины."}
 AT-09 PASS "Укажите от 1 до 50 эпох."
 AT-10 PASS "Настройки превышают ограничения преподавателя."
-AT-03 PASS {"id":"1798367885082843554-8de9a4f1","history":["queued","preparing","running","done"]}
+AT-03 PASS {"id":"1798450891845326207-8a3ab4eb","history":["queued","preparing","running","done"]}
 AT-04 PASS {"epochs":3,"accuracy":1,"samples":2}
 AT-13 PASS {"project":4,"history":404,"image":404,"weights":404}
-Prediction OK 1798367885082843554-8de9a4f1 roles=adminqa,tutor,anna,second
-AT-05 PASS {"id":"1798367885082843554-8de9a4f1","version":"01bdf58707cf4371141e8e1f0fbbeb8ea3920260d802770dcd1b113fac56be51"}
-AT-14 PASS {"id":"1798367888138473725-426f6ade","conflict":409}
-AT-06 PASS {"diff":"Эпохи\t5\t3","ids":["1798367885082843554-8de9a4f1","1798367888138473725-426f6ade"]}
-AT-07 PASS {"id":"1798367891628141902-91ec965c","primary":1,"secondary":1,"examples":3,"boxes":[2,2,2]}
-AT-08 PASS {"id":"1798367896070703691-23a5498a","primary":0.9367538623595506,"secondary":0.9673305094661955,"examples":3}
-AT-18 PASS {"archived":"1798367885082843554-8de9a4f1","answers":10}
-AT-11 PASS {"id":"1798367899585789752-4eb5dbe5","state":"running","epoch":46,"final":50}
-AT-16 PASS {"id":"1798367916559034362-3a860560","state":"cancelled"}
-AT-17 PASS {"id":"1798367918820305800-136a77ec","queued":true,"finished":true}
-AT-12 PASS {"id":"1798367922338137826-3109ca3d","attempt":2,"history":["queued","preparing","running","interrupted","queued","preparing","running","done"],"strict":503}
+AT-05 PASS {"logout":302,"expired":401,"id":"1798450891845326207-8a3ab4eb","version":"01bdf58707cf4371141e8e1f0fbbeb8ea3920260d802770dcd1b113fac56be51"}
+AT-14 PASS {"id":"1798450896027193365-e76d0819","conflict":409}
+AT-06 PASS {"diff":"Эпохи\t5\t3","ids":["1798450891845326207-8a3ab4eb","1798450896027193365-e76d0819"]}
+AT-07 PASS {"id":"1798450899101718919-653c2350","primary":1,"secondary":1,"examples":3,"boxes":[2,2,2]}
+AT-08 PASS {"id":"1798450903952615820-11e202ee","primary":0.9367538623595506,"secondary":0.9673305094661955,"examples":3}
+AT-18 PASS {"archived":"1798450891845326207-8a3ab4eb","answers":10}
+AT-11 PASS {"id":"1798450907881684485-57adefdd","state":"running","epoch":45,"final":50}
+AT-16 PASS {"id":"1798450925502683199-4df01e8f","state":"cancelled"}
+AT-17 PASS {"id":"1798450928358800608-c3b8ec02","queued":true,"finished":true}
+AT-12 PASS {"id":"1798450931922630211-502cb986","attempt":2,"history":["queued","preparing","running","interrupted","queued","preparing","running","done"],"strict":503}
 Before: {'project': 7, 'task': 68, 'task_completion': 0, 'data_import_fileupload': 68, 'visionlab_answer': 68, 'visionlab_course': 7, 'visionlab_course_groups': 3, 'visionlab_course_students': 4}
-Courses and decoded images: 7 68
-Courses and decoded images: 7 68
-PASS: 0001 -> 0002, preserved legacy data, new defaults, no pending VisionLab migrations
+PASS: 0001 -> 0002 -> 0003, preserved legacy data, new defaults, no pending VisionLab migrations
 AT-19 PASS
-AT-20 PARTIAL fresh-compose visionlab-ci-73a114d2b950d613
+AT-20 PARTIAL fresh-compose visionlab-ci-d14d4437c0dd5e10 local
 
-AT-05 • separate logout and login
-AT-05 PASS {"logout":302,"expired":401,"id":"1798368086389271989-16daf2ae","version":"01bdf58707cf4371141e8e1f0fbbeb8ea3920260d802770dcd1b113fac56be51"}
+AT-20 PASS • GitHub Actions, чистый хост • https://github.com/fuckradyan/visionlab/actions/runs/52268973690
 
-AT-07 • earlier sample (10 files / 20 epochs)
-AT-07 PASS {"id":"1798367789633879831-4344a5a1","primary":0,"secondary":0,"examples":2}
 
-Regression
-Ran 4 tests in 0.003s
-OK
-Ran 26 tests in 4.507s
-OK
-Ran 11 tests in 6.654s
-OK
-Ran 31 tests in 29.946s
-OK
-Ran 31 tests in 33.542s
-OK
+125ci.log
+Ran 5 tests in 0.002s
+Ran 29 tests in 4.656s
+Ran 11 tests in 7.130s
+Ran 33 tests in 35.019s
+Ran 33 tests in 36.415s
 OpenAPI live responses OK
-chromium 143.0.7499.4
 adminqa axe + reflow OK
 tutor axe + reflow OK
 anna axe + reflow OK
-Focus Box keyboard + reopen + restore OK, max error px 0.725
-Focus Polygon keyboard + reopen + restore OK, max error px 0.725
-firefox 144.0.2
 adminqa axe + reflow OK
 tutor axe + reflow OK
 anna axe + reflow OK
-Focus Box keyboard + reopen + restore OK, max error px 0.8500061035156264
-Focus Polygon keyboard + reopen + restore OK, max error px 0.8500061035156264
-webkit 26.0
 adminqa axe + reflow OK
 tutor axe + reflow OK
 anna axe + reflow OK
-Focus Box keyboard + reopen + restore OK, max error px 0.6875
-Focus Polygon keyboard + reopen + restore OK, max error px 0.6875
 VisionLab regression passed
-
-VL-03 • separate same-tab Firefox probe
-firefox 144.0.2
-Focus Box keyboard + reopen + restore OK, max error px 0.8500061035156264
-page.reload: Timeout 20000ms exceeded.
-VL-03 • external filtering only
-firefox 144.0.2
-Focus Box keyboard + reopen + restore OK, max error px 0.8500061035156264
-Focus Polygon keyboard + reopen + restore OK, max error px 0.8500061035156264
-firefox 144.0.2
-page.reload: Timeout 20000ms exceeded.
-
-VL-03 • same-tab reload + new timeOrigin + saved coordinates
-firefox 144.0.2
-Focus Box keyboard + reopen + restore OK, max error px 0.8500061035156264
-Focus Polygon keyboard + reopen + restore OK, max error px 0.8500061035156264
-firefox 144.0.2
-Focus Box keyboard + reopen + restore OK, max error px 0.8500061035156264
-Focus Polygon keyboard + reopen + restore OK, max error px 0.8500061035156264
-firefox 144.0.2
-Focus Box keyboard + reopen + restore OK, max error px 0.8500061035156264
-Focus Polygon keyboard + reopen + restore OK, max error px 0.8500061035156264
-
-VL-03 • Windows / Playwright 1.66.1 after intermittent Firefox 144 timeouts
-firefox 162.0.1
-adminqa axe + reflow OK
-tutor axe + reflow OK
-anna axe + reflow OK
-Focus Box keyboard + reopen + restore OK, max error px 0.733349609375
-Focus Polygon keyboard + reopen + restore OK, max error px 0.733349609375
-firefox 162.0.1
-adminqa axe + reflow OK
-tutor axe + reflow OK
-anna axe + reflow OK
-Focus Box keyboard + reopen + restore OK, max error px 0.733349609375
-Focus Polygon keyboard + reopen + restore OK, max error px 0.733349609375
-firefox 162.0.1
-adminqa axe + reflow OK
-tutor axe + reflow OK
-anna axe + reflow OK
-Focus Box keyboard + reopen + restore OK, max error px 0.733349609375
-Focus Polygon keyboard + reopen + restore OK, max error px 0.733349609375
-firefox 162.0.1
-adminqa axe + reflow OK
-tutor axe + reflow OK
-anna axe + reflow OK
-Focus Box keyboard + reopen + restore OK, max error px 0.733349609375
-Focus Polygon keyboard + reopen + restore OK, max error px 0.733349609375
-firefox 162.0.1
-adminqa axe + reflow OK
-tutor axe + reflow OK
-anna axe + reflow OK
-Focus Box keyboard + reopen + restore OK, max error px 0.733349609375
-Focus Polygon keyboard + reopen + restore OK, max error px 0.733349609375
-
-Chromium 143 • tab zoom • QA account only
-Native zoom 1 [ 1424, 1 ]
-Native zoom 1.25 [ 1139, 1.25 ]
-Native zoom 1.5 [ 949, 1.5 ]
-Native zoom 2 [ 712, 2 ]
-Native zoom 1 [ 1424, 1 ]
-Native zoom 2 [ 712, 2 ]
-Focus Box keyboard + reopen + restore OK, max error px 0.79998779296875
-Native zoom 1 [ 1424, 1 ]
-Native zoom 1.25 [ 1139, 1.25 ]
-Native zoom 1.5 [ 949, 1.5 ]
-Native zoom 2 [ 712, 2 ]
-Native zoom 1 [ 1424, 1 ]
-Native zoom 2 [ 712, 2 ]
-Focus Polygon keyboard + reopen + restore OK, max error px 0.8120330710230178
