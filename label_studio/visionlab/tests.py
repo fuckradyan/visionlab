@@ -113,6 +113,16 @@ class SchoolTest(TestCase):
         self.assertEqual(self.dashboard()["role"], "student")
         self.send(403, action="group", title="Other")
 
+    def test_classroom_service_worker_scripts(self):
+        for user in (self.teacher, self.a):
+            self.login(user)
+            for path in ("/sw.js", "/sw-fallback.js"):
+                with self.subTest(user=user.pk, path=path):
+                    response = self.client.get(path)
+                    self.assertEqual(response.status_code, 200)
+                    self.assertEqual(response["Content-Type"].split(";")[0], "text/javascript")
+                    self.assertTrue(response.content.strip())
+
     def test_readiness(self):
         from django.db import OperationalError
         client = Client()
