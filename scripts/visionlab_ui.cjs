@@ -17,6 +17,11 @@ async function login(browser, account) {
   await page.getByText("Войти",{exact:true}).click();
   if (account==="adminqa") await page.getByText("Учебные кабинеты",{exact:true}).click();
   await page.getByText("Shapes QA",{exact:true}).first().waitFor();
+  const worker = await page.evaluate(async () => {
+    if (!("serviceWorker" in navigator)) return false;
+    return Boolean(await navigator.serviceWorker.getRegistration());
+  });
+  assert.equal(worker, false, "Classroom should use direct authenticated requests");
   return page;
 }
 

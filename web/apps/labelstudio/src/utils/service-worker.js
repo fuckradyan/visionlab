@@ -21,13 +21,14 @@ function awakenServiceWorker() {
 
 // sw.js and sw-fallback.js are part of the label-studio/label_studio/core/static/js/ directory
 // and are copied with the rest of the static files when running `python manage.py collectstatic`
-registerServiceWorker("/sw.js");
+// Classroom media uses session-authenticated requests, not presigned URLs.
+// Keep the worker out of classroom navigation, including WebKit reloads.
+if (!window.APP_SETTINGS?.schoolRole) {
+  registerServiceWorker("/sw.js");
 
-// Wake up the service worker when the page becomes visible
-// This is needed to ensure we are cleaning up cache when the user is using the application
-// and not only when the user is closing the tab.
-document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) {
-    awakenServiceWorker();
-  }
-});
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) {
+      awakenServiceWorker();
+    }
+  });
+}
