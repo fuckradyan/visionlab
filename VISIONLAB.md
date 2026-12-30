@@ -6,6 +6,8 @@
 
 [Комплект документации, руководства, OpenAPI и методика испытаний](docs/visionlab/README.md)
 
+Для запуска готового проекта перейдите к разделу [Второй ПК](#второй-пк). Создание форка нужно только при публикации собственной копии.
+
 ## Первая публикация с исходного ПК
 
 Создайте [свой форк](https://github.com/HumanSignal/label-studio/fork) с именем `visionlab`. Форк публичный. Перед отправкой проверьте автора и список файлов. Если в GitHub уже есть ваш форк, укажите его фактическое имя вместо `visionlab`. Команды выполняются в PowerShell из корня проекта.
@@ -13,7 +15,7 @@
 ```powershell
 git status -sb
 git log -1 --stat
-$owner = Read-Host "GitHub login"
+$owner = "fuckradyan"
 git remote add visionlab "https://github.com/$owner/visionlab.git"
 git remote -v
 ```
@@ -32,14 +34,14 @@ git status -sb
 Установите Git for Windows и Docker Desktop с Linux-контейнерами. Запустите Docker Desktop. Понадобятся интернет для первой сборки, свободный порт 8080 и достаточно места для образов и зависимостей PyTorch. В PowerShell перейдите в каталог для проектов.
 
 ```powershell
-$owner = Read-Host "GitHub login"
+$owner = "fuckradyan"
 git clone -o visionlab --single-branch --branch ai-lab/baseline --depth 1 "https://github.com/$owner/visionlab.git" visionlab
 Set-Location visionlab
 git status -sb
 .\scripts\visionlab.cmd
 ```
 
-После сообщения `VisionLab ready` откройте [локальный стенд](http://localhost:8080/). При первой регистрации на пустом стенде создатель организации получает роль администратора. См. [проверку кабинетов и обучения](VISIONLAB_CHECKS.md). Журнал сборки находится в `tmp\visionlab.log`.
+После сообщения `VisionLab ready` откройте [локальный стенд](http://localhost:8080/). На чистой базе скрипт создаёт четыре демоаккаунта и два проекта. Сохраните одноразовый вывод паролей в терминале. [Вход и отключение демо](README.md#первое-занятие). При запуске без демо владельцем организации становится первый зарегистрированный пользователь. См. [проверку кабинетов и обучения](VISIONLAB_CHECKS.md). Журнал сборки находится в `tmp\visionlab.log`.
 
 Скрипт использует compose.visionlab.local.yml, а при наличии локального docker-compose.override.yml отдаёт ему приоритет. Запускайте стенд именно через скрипт. На одном компьютере клоны используют общий проект Compose `ai-lab`. Перед пересборкой дождитесь завершения активного обучения.
 

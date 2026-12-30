@@ -45,6 +45,8 @@ jobs:
         run: python3 scripts/visionlab_ci.py
       - name: Acceptance on a fresh Compose deployment (AT-01 to AT-20)
         run: python3 scripts/visionlab_acceptance.py
+      - name: Verify the animal demo on first launch and restart
+        run: python3 scripts/visionlab_demo_check.py
       - name: Package the exact tested images
         if: github.event_name == 'workflow_dispatch' && inputs.deliver && github.ref == 'refs/heads/ai-lab/baseline'
         run: |

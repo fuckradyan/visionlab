@@ -40,6 +40,11 @@ echo Full log: %CD%\tmp\visionlab.log
 popd
 exit /b 1
 :ready
+if "%VISIONLAB_DEMO%"=="0" goto launched
+echo Checking the local demo dataset...
+%stack% exec -T -e LATEST_VERSION_CHECK=false -e COLLECT_ANALYTICS=false -e SENTRY_RATE=0 app /label-studio/.venv/bin/python /label-studio/label_studio/manage.py visionlab_demo
+if errorlevel 1 goto failed
+:launched
 echo VisionLab ready at http://localhost:8080/
 echo VisionLab and trainer ready >> "tmp\visionlab.log"
 popd

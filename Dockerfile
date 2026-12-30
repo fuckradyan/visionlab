@@ -257,6 +257,8 @@ RUN set -eu; cd deploy/docker-entrypoint.d; \
 COPY --chown=1001:0 --from=venv-builder     /label-studio          $LS_DIR
 COPY --chown=1001:0 --from=frontend-builder /label-studio/web/dist $LS_DIR/web/dist
 
+COPY demo/animals /opt/visionlab-demo
+
 ARG COMMIT_VERSION=N/A
 ARG COMMIT_BRANCH=N/A
 ARG COMMIT_MESSAGE=N/A

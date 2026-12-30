@@ -673,3 +673,31 @@ class SchoolTest(TestCase):
         self.assertEqual(Answer.objects.count(), 20)
         self.assertEqual(self.client.get(self.runs + "?learner=" + str(self.a.pk)).json()["runs"], [])
         self.assertEqual(len(self.client.get(self.runs + "?learner=" + str(self.b.pk)).json()["runs"]), 1)
+
+
+class DemoImportTest(TestCase):
+    def test_existing_user_skips_demo_and_keeps_password(self):
+        from visionlab.management.commands.visionlab_demo import initialize
+
+        user = User.objects.create_user(email="existing@example.test", password=secrets.token_urlsafe(24))
+        original = user.password
+        with patch("visionlab.management.commands.visionlab_demo.read_dataset") as dataset:
+            self.assertEqual(initialize(), {})
+            dataset.assert_not_called()
+        user.refresh_from_db()
+        self.assertEqual(user.password, original)
+        self.assertEqual(User.objects.count(), 1)
+        self.assertFalse(Course.objects.exists())
+
+    def test_bad_manifest_cannot_create_accounts(self):
+        from django.core.management.base import CommandError
+        from visionlab.management.commands.visionlab_demo import initialize
+
+        with tempfile.TemporaryDirectory() as path:
+            root = Path(path)
+            (root / "annotations.json").write_text("[]", encoding="utf-8")
+            with patch("visionlab.management.commands.visionlab_demo.ROOT", root):
+                with self.assertRaises(CommandError):
+                    initialize()
+        self.assertFalse(User.objects.exists())
+        self.assertFalse(Organization.objects.exists())

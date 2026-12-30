@@ -1,0 +1,1622 @@
+[
+  {
+    "file": "000000508952.jpg",
+    "label": "Кошка",
+    "bbox_percent": [
+      14.54375,
+      45.168618,
+      69.267188,
+      50.337237
+    ],
+    "coco_annotation": 273492,
+    "title": "Drippy Cat with Red Hat",
+    "author_name": "normanack",
+    "author_url": "https://www.flickr.com/photos/29278394@N00/",
+    "source": "https://flic.kr/p/7BgmdX",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "668ab218595d436fd2485ca5a13596efa3bb39f06662ad6de1d2941aa9ff6513",
+    "crop_sha256": "beec1d3d2f46b31b25ab60f8183998877ece83cf4784e932c96a505d01d417c1"
+  },
+  {
+    "file": "000000379558.jpg",
+    "label": "Птица",
+    "bbox_percent": [
+      28.779688,
+      34.622642,
+      71.220313,
+      64.301887
+    ],
+    "coco_annotation": 42040,
+    "title": "In flight",
+    "author_name": "crazbabe21",
+    "author_url": "https://www.flickr.com/photos/crazbabe21/",
+    "source": "https://flic.kr/p/5uFK3d",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "bf61ba85c8bb30359416f5fef507d62c6ffbd1320f5da0240f058be1627a161f",
+    "crop_sha256": "21b3c15c235717e483ca0560827d031cb2d26fcca6b9ccdeaff0cb0234a095ea"
+  },
+  {
+    "file": "000000202129.jpg",
+    "label": "Птица",
+    "bbox_percent": [
+      9.934375,
+      31.754167,
+      42.6625,
+      54.54375
+    ],
+    "coco_annotation": 1814157,
+    "title": "Testing Pentax 18-250mm Lens + Pentax K-01",
+    "author_name": "[ まこと ]",
+    "author_url": "https://www.flickr.com/photos/makoto-suzuki/",
+    "source": "https://flic.kr/p/fiaUZv",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "96812686140e2fd01d59c827bd09b890053f42b3d0b775cee8d5b76d152b5e10",
+    "crop_sha256": "6138611a11d22c44f1bd456a8d3a68d16f0ca5eea9a7e4f14fd01cfe13d6ce01"
+  },
+  {
+    "file": "000000431164.jpg",
+    "label": "Собака",
+    "bbox_percent": [
+      23.9875,
+      18.927083,
+      69.685938,
+      76.51875
+    ],
+    "coco_annotation": 5791,
+    "title": "a dog",
+    "author_name": "bradleygee",
+    "author_url": "https://www.flickr.com/photos/icanchangethisright/",
+    "source": "https://flic.kr/p/5MHDnn",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "f638de5801564093d38542ed8806aef81863331b761b11d4c5c2836132b378d1",
+    "crop_sha256": "379886b4790e13d568b9b9919cbe2180c66950a50448d2cbf37bb9b5a1702da7"
+  },
+  {
+    "file": "000000425672.jpg",
+    "label": "Собака",
+    "bbox_percent": [
+      11.56875,
+      30.850117,
+      31.898438,
+      69.149883
+    ],
+    "coco_annotation": 4802,
+    "title": "Hello Dog",
+    "author_name": "andrewr",
+    "author_url": "https://www.flickr.com/photos/andrewr/",
+    "source": "https://flic.kr/p/8UR3Vk",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "870ca98ff7d5335faa6134d486a78c2406a8906deb8b695a77d45751897707d2",
+    "crop_sha256": "4fe940d033dd40219e68d20646fd3cf26fe961ffa875723ee5e658386e95abd3"
+  },
+  {
+    "file": "000000278306.jpg",
+    "label": "Птица",
+    "bbox_percent": [
+      7.846,
+      17.41875,
+      83.2,
+      79.570833
+    ],
+    "coco_annotation": 39066,
+    "title": "Intermediate Egret, Breeding Plumage",
+    "author_name": "Koshyk",
+    "author_url": "https://www.flickr.com/photos/kkoshy/",
+    "source": "https://flic.kr/p/4L7jpZ",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "877371a87137737d1a7091a1d2c5d28da44db7c95b2a7de29d2416200b530b11",
+    "crop_sha256": "d2896f3cffff9abe695224a444675979385e8d86c99376384eb4221111d9c463"
+  },
+  {
+    "file": "000000347401.jpg",
+    "label": "Птица",
+    "bbox_percent": [
+      7.944,
+      12.904899,
+      91.134,
+      84.665706
+    ],
+    "coco_annotation": 43097,
+    "title": "Black Headed Gull At Chatham Riverside ,Kent",
+    "author_name": "john47kent (Sadly passed away 25th September)",
+    "author_url": "https://www.flickr.com/photos/john47kent/",
+    "source": "https://flic.kr/p/6axyRq",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "00e764f1516e510f8866792668dfb48bace78d7bda18e9eb07b580caca543225",
+    "crop_sha256": "e60b4fe9e77f59f13c03ecbd3897fe8f8d67f858025df14bd468a6242839d60c"
+  },
+  {
+    "file": "000000027617.jpg",
+    "label": "Собака",
+    "bbox_percent": [
+      27.68125,
+      24.494172,
+      71.509375,
+      59.918415
+    ],
+    "coco_annotation": 13746,
+    "title": "Mae resting with her frisbee",
+    "author_name": "donnierayjones",
+    "author_url": "https://www.flickr.com/photos/donnieray/",
+    "source": "https://flic.kr/p/8oBZyK",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "9b149a99e8bfcb0799a0fd777a13dfcf731535dc9e6cfb852d4d2003aafd7751",
+    "crop_sha256": "1f275278cdadd95b199ec0042c7a7ab74a91b37106e19bc3547e972ea6d5e48e"
+  },
+  {
+    "file": "000000100196.jpg",
+    "label": "Собака",
+    "bbox_percent": [
+      29.64375,
+      35.122066,
+      29.642187,
+      40.485915
+    ],
+    "coco_annotation": 10616,
+    "title": "yeah?",
+    "author_name": "JGNY",
+    "author_url": "https://www.flickr.com/photos/jgny/",
+    "source": "https://flic.kr/p/y9bAa",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "60a93182f6c3123cdd89a039d383fb5628756870cf530edf8e84f33423cdc7f2",
+    "crop_sha256": "564ab588c622431a3c299d9ba654a82b769a21742fecd7c6a5a4ee2b59e7e4c0"
+  },
+  {
+    "file": "000000353783.jpg",
+    "label": "Птица",
+    "bbox_percent": [
+      21.238,
+      9.429429,
+      51.738,
+      85.393393
+    ],
+    "coco_annotation": 38575,
+    "title": "Bronze-Winged Mannikin (Lonchura cucullata)",
+    "author_name": "cliff1066™",
+    "author_url": "https://www.flickr.com/photos/nostri-imago/",
+    "source": "https://flic.kr/p/5mdF7V",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "bafb13ae965bb7c22cfbd0616031a8e2882154396d7f04059e062b22f046f25c",
+    "crop_sha256": "f3636804d51641de9f41b7547cf64ee894845c64f2c9fc1158c9dddbf1347fe3"
+  },
+  {
+    "file": "000000300725.jpg",
+    "label": "Птица",
+    "bbox_percent": [
+      17.096875,
+      30.322917,
+      69.515625,
+      66.88125
+    ],
+    "coco_annotation": 40303,
+    "title": "Pigeon",
+    "author_name": "Aurelijus Valeiša",
+    "author_url": "https://www.flickr.com/photos/aurelijus/",
+    "source": "https://flic.kr/p/4tUCKR",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "9997c13bc59e607028927ee4b78977b34db9abe057e3e8ad8ffc80b1236ae395",
+    "crop_sha256": "bf2848e4cd4007e88bf6126bac19909cfab3c275cde11cbb19a28ce49c06e7bd"
+  },
+  {
+    "file": "000000026942.jpg",
+    "label": "Кошка",
+    "bbox_percent": [
+      40.239062,
+      29.511749,
+      20.89375,
+      65.947781
+    ],
+    "coco_annotation": 48348,
+    "title": "Being Stared at by the cat",
+    "author_name": "RandyNose",
+    "author_url": "https://www.flickr.com/photos/randynose/",
+    "source": "https://flic.kr/p/af3rMA",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "eb10feb6400829fa1883e9917cb22bbde9e2716eb5d6700ae0b09ccff4d8c5ff",
+    "crop_sha256": "73c050d45c1c5bffcfe14e24a80eecafcf045179a9d2228525a38efe4fac02a1"
+  },
+  {
+    "file": "000000415265.jpg",
+    "label": "Птица",
+    "bbox_percent": [
+      1.064062,
+      1.719697,
+      83.032812,
+      75.270202
+    ],
+    "coco_annotation": 36167,
+    "title": "Surf Scoter Up Close",
+    "author_name": "goingslo",
+    "author_url": "https://www.flickr.com/photos/goingslo/",
+    "source": "https://flic.kr/p/4ComAW",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "ed5bb65c3adb232e4e3f8d32559fb565c6b3682af18c941eb8ee9177f2c0971b",
+    "crop_sha256": "63edc9593605b60b2655e9d15a7274ea1577167299425de44ce201e793d6c44c"
+  },
+  {
+    "file": "000000210679.jpg",
+    "label": "Птица",
+    "bbox_percent": [
+      30.43125,
+      10.522248,
+      54.717187,
+      86.081967
+    ],
+    "coco_annotation": 36993,
+    "title": "Budgerigar",
+    "author_name": "simononly",
+    "author_url": "https://www.flickr.com/photos/simononly/",
+    "source": "https://flic.kr/p/faRgzq",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "8a7f45d88edd3d10c3de0bd6c4c333b867c7d52556b52b01d7164f5af911e9c3",
+    "crop_sha256": "4a12968a8f1b56026c7c157164af4a8ee38a19d3d18864ceabe2d19d429b3c35"
+  },
+  {
+    "file": "000000292620.jpg",
+    "label": "Птица",
+    "bbox_percent": [
+      6.451562,
+      13.11875,
+      65.967188,
+      84.73125
+    ],
+    "coco_annotation": 36576,
+    "title": "The Scavenger",
+    "author_name": "MSVG",
+    "author_url": "https://www.flickr.com/photos/msvg/",
+    "source": "https://flic.kr/p/8Fmc8e",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "22af9be2d23af332a4083841f16a32ed662aaa2297992af2dffa0f39aab1882b",
+    "crop_sha256": "e71c2fe55fb1e70fff2a463f8aa6b2524c31c54157ab02675018938bdd715de6"
+  },
+  {
+    "file": "000000194203.jpg",
+    "label": "Собака",
+    "bbox_percent": [
+      13.029688,
+      19.797917,
+      86.81875,
+      80.0
+    ],
+    "coco_annotation": 11252,
+    "title": "Heeley",
+    "author_name": "charkesw",
+    "author_url": "https://www.flickr.com/photos/charkes/",
+    "source": "https://flic.kr/p/6tLckG",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "8e273161b5073de8b93f379d41bc6b27308e4f6d0e81ae857a8d1da51d169adc",
+    "crop_sha256": "aa5dca5831097668348560721aad18323807943b4ecce07b309edb82ddf03aed"
+  },
+  {
+    "file": "000000581702.jpg",
+    "label": "Птица",
+    "bbox_percent": [
+      14.679688,
+      34.838583,
+      71.523438,
+      52.257874
+    ],
+    "coco_annotation": 38447,
+    "title": "Bird",
+    "author_name": "Princess Ruto",
+    "author_url": "https://www.flickr.com/photos/36302473@N03/",
+    "source": "https://flic.kr/p/fqCaft",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "f6916dd38936e04697d76375ffff78a378de5dacaedf00566fd37356afed3f16",
+    "crop_sha256": "c264549ce656fb297c8f52f1938ab8e91a8678a5cadc5c36669f90607c33af8f"
+  },
+  {
+    "file": "000000325331.jpg",
+    "label": "Кошка",
+    "bbox_percent": [
+      10.30625,
+      32.741784,
+      85.601562,
+      33.333333
+    ],
+    "coco_annotation": 49218,
+    "title": "Doree on keyboard",
+    "author_name": "stickywikit",
+    "author_url": "https://www.flickr.com/photos/wiki/",
+    "source": "https://flic.kr/p/23EVu",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "1da4a7c49031bd61dc9dbe45a216fca22875481f40195aff79d1624a5a4aaeca",
+    "crop_sha256": "43df17daafbb82abee6b6afbd76a9420ed942952bb283b8b729fe101c540d7d6"
+  },
+  {
+    "file": "000000480593.jpg",
+    "label": "Кошка",
+    "bbox_percent": [
+      23.548438,
+      25.591667,
+      73.709375,
+      60.0
+    ],
+    "coco_annotation": 52631,
+    "title": "IMG_1439",
+    "author_name": "Rob Mattheu",
+    "author_url": "https://www.flickr.com/photos/59569454@N00/",
+    "source": "https://flic.kr/p/5L31cL",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "e0f325dd1f516a4a854a534c70ad63409f7877c5e7d9d860248160f1f3972b25",
+    "crop_sha256": "ff7e305669301cc602aae41dc8a69695a4764bba49ee759c5b07af259262e57a"
+  },
+  {
+    "file": "000000559047.jpg",
+    "label": "Кошка",
+    "bbox_percent": [
+      55.403125,
+      21.762791,
+      20.74375,
+      56.876744
+    ],
+    "coco_annotation": 50925,
+    "title": "momcat on bench",
+    "author_name": "chatblanc1",
+    "author_url": "https://www.flickr.com/photos/chatblanc1/",
+    "source": "https://flic.kr/p/8ArP7t",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "840dfc05c5e4420b39ed2fc7058b842469a37ca871248e0c158e739fc46feaac",
+    "crop_sha256": "9c84ffef7715801ab45ae75eb1511b85ba446f96f23cd537af4206e9b373dfe6"
+  },
+  {
+    "file": "000000495996.jpg",
+    "label": "Кошка",
+    "bbox_percent": [
+      27.903125,
+      7.3125,
+      38.548437,
+      91.6125
+    ],
+    "coco_annotation": 52820,
+    "title": "Potter Cat on His Throne",
+    "author_name": "mathplourde",
+    "author_url": "https://www.flickr.com/photos/mathplourde/",
+    "source": "https://flic.kr/p/6R5bzy",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "2f33fb4a190f8013cc8be77d9cef067dbdbee179afb6df9742b8f93116e142d6",
+    "crop_sha256": "0b027f3c8533ba7c211bede6d3d6113c554f6f9edf3cb157de3f791c1624cfa5"
+  },
+  {
+    "file": "000000470032.jpg",
+    "label": "Птица",
+    "bbox_percent": [
+      41.644,
+      0.860941,
+      29.024,
+      97.419223
+    ],
+    "coco_annotation": 41152,
+    "title": "IMG_4338",
+    "author_name": "dicktay2000",
+    "author_url": "https://www.flickr.com/photos/34094515@N00/",
+    "source": "https://flic.kr/p/4NBNdf",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "50e810c851003b3b8c3379ffc3bda93481a3ed1400548609700d2080726ddd0d",
+    "crop_sha256": "25e6144a4644c9c533ea055fc3a6f8560f0f3034caa5ad051ce2a398092497c9"
+  },
+  {
+    "file": "000000091610.jpg",
+    "label": "Птица",
+    "bbox_percent": [
+      20.2625,
+      8.226667,
+      47.328125,
+      89.031111
+    ],
+    "coco_annotation": 39605,
+    "title": "Darter -Snake Bird (Anhinga Melanogaster)",
+    "author_name": "bikashdas",
+    "author_url": "https://www.flickr.com/photos/bikashdas/",
+    "source": "https://flic.kr/p/fM6e63",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "6c5e291d44254e9c0822683b38283ceda0958fe5d09e97bd916daf2d02e1294d",
+    "crop_sha256": "5c50860d98839f6ea9d954a061df2c3f451db0660668b1ec311990eb886a1835"
+  },
+  {
+    "file": "000000142769.jpg",
+    "label": "Собака",
+    "bbox_percent": [
+      26.814063,
+      22.352941,
+      51.301562,
+      63.381339
+    ],
+    "coco_annotation": 12810,
+    "title": "Beach Dog",
+    "author_name": "sonstroem",
+    "author_url": "https://www.flickr.com/photos/sonstroem/",
+    "source": "https://flic.kr/p/eYS3XF",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "ceac0936e37084dcf75620fe109072457601667ae4a712794dee0e5c51b8391c",
+    "crop_sha256": "a9e2f5eebcc2f4e8ed770b56fa9577092f1443edf2353075ee8f5a0de24aa23e"
+  },
+  {
+    "file": "000000549410.jpg",
+    "label": "Кошка",
+    "bbox_percent": [
+      0.0,
+      18.590909,
+      95.216,
+      55.47861
+    ],
+    "coco_annotation": 50797,
+    "title": "Toby Desk Shelf Tummy",
+    "author_name": "jrduncans",
+    "author_url": "https://www.flickr.com/photos/stephenduncanjr/",
+    "source": "https://flic.kr/p/8rpxr",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "68da40bb1dea180000e9ff0025ccd8625e85f5fc7b9a0c96f10d77fe7d964a34",
+    "crop_sha256": "138e6ba7a364da225c1d66d8d9ddd7d4abc9b53a4b31c89f7aeacaa2bfaba0b8"
+  },
+  {
+    "file": "000000410533.jpg",
+    "label": "Кошка",
+    "bbox_percent": [
+      18.585938,
+      3.116822,
+      51.415625,
+      95.065421
+    ],
+    "coco_annotation": 1816391,
+    "title": "Luna in the sink",
+    "author_name": "Napolean_70",
+    "author_url": "https://www.flickr.com/photos/buymelunch/",
+    "source": "https://flic.kr/p/7W3gck",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "acdd35e72d08cd848fc48b103da9b96199dca58e6d4f73a35d0c9c6c1b60a061",
+    "crop_sha256": "a73e26fd55a3bd2779be85dfa9489cdbc4f2cea07874404cc36b221df5c357cb"
+  },
+  {
+    "file": "000000219632.jpg",
+    "label": "Собака",
+    "bbox_percent": [
+      8.632812,
+      6.316901,
+      42.315625,
+      77.462441
+    ],
+    "coco_annotation": 7244,
+    "title": "flippy flopper",
+    "author_name": "M&R Glasgow",
+    "author_url": "https://www.flickr.com/photos/glasgows/",
+    "source": "https://flic.kr/p/EBB2Y",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "d71b0fe32a5990abcb9447f4b3159c9e412fc7a33e724d73b388b53ed5b5fccb",
+    "crop_sha256": "0b7bcdb8b1ae744f6cdf59910e7acbb27aed85b0072beb4fc5243f9e919d4f1b"
+  },
+  {
+    "file": "000000439628.jpg",
+    "label": "Птица",
+    "bbox_percent": [
+      35.595312,
+      21.395785,
+      48.314062,
+      78.604215
+    ],
+    "coco_annotation": 42209,
+    "title": "Bird With an Attitude",
+    "author_name": "Averain",
+    "author_url": "https://www.flickr.com/photos/averain/",
+    "source": "https://flic.kr/p/frNwfs",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "c2d1d838607c0056be00e4f93beb6a202c1f20b02a430143e520d6e45ccfd9a1",
+    "crop_sha256": "c9a1b6ad78a3f3f3860c51bd8290b292a8dfa6c7084a1b41ea00c1857189a916"
+  },
+  {
+    "file": "000000201457.jpg",
+    "label": "Птица",
+    "bbox_percent": [
+      9.298437,
+      7.854237,
+      83.482812,
+      86.694915
+    ],
+    "coco_annotation": 41058,
+    "title": "Beach Bird",
+    "author_name": "Extra Zebra",
+    "author_url": "https://www.flickr.com/photos/23438569@N02/",
+    "source": "https://flic.kr/p/aeLD8X",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "2728387f27331fb9fb0b20e6b7e7993bf71763869212312d0c563494aa0c1614",
+    "crop_sha256": "227c6e47730ac5e17cdf74a302615df6482e110ac7f2771625c445d01a3d0cde"
+  },
+  {
+    "file": "000000168375.jpg",
+    "label": "Кошка",
+    "bbox_percent": [
+      16.295313,
+      20.801047,
+      75.345312,
+      62.74171
+    ],
+    "coco_annotation": 51494,
+    "title": "Gremlin",
+    "author_name": "Lil Shepherd",
+    "author_url": "https://www.flickr.com/photos/lilshepherd/",
+    "source": "https://flic.kr/p/dJ7jUX",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "e9feb5ec1c493a23f87691ade51aa3758b12b3a96efd26e1a35eae962f6a6c55",
+    "crop_sha256": "80e4606122e930dcc2c06fd7aed22cf1b162f26a663a7b58ce5f8654f77075c8"
+  },
+  {
+    "file": "000000580084.jpg",
+    "label": "Птица",
+    "bbox_percent": [
+      44.890625,
+      18.730679,
+      23.571875,
+      81.269321
+    ],
+    "coco_annotation": 39255,
+    "title": "Asian Koel (Male)",
+    "author_name": "vijaykhaitan",
+    "author_url": "https://www.flickr.com/photos/36877543@N08/",
+    "source": "https://flic.kr/p/dXVAHV",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "2d44227510344ebb55f9497519233632c8cbe4452c643a219a2c62d928dbceda",
+    "crop_sha256": "73e485f7a8a524ac605fe105c74204e3d83065cae2bc6a5a15adf4ac0e0b0e06"
+  },
+  {
+    "file": "000000151585.jpg",
+    "label": "Собака",
+    "bbox_percent": [
+      1.365625,
+      6.983333,
+      81.984375,
+      88.664583
+    ],
+    "coco_annotation": 9982,
+    "title": "Ballpark dog",
+    "author_name": "chucknado",
+    "author_url": "https://www.flickr.com/photos/chucknado/",
+    "source": "https://flic.kr/p/8LMKto",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "190fc21abd4c96612e23945459404885e3da1d6bf79f333d334b5a068660e4bd",
+    "crop_sha256": "5966e832615ea8583566bd7d15085b79f6ae3142a0ebdb356d0421f3cf791621"
+  },
+  {
+    "file": "000000364429.jpg",
+    "label": "Кошка",
+    "bbox_percent": [
+      0.322,
+      23.157333,
+      70.984,
+      47.109333
+    ],
+    "coco_annotation": 51321,
+    "title": "The cat's in love with my shoe",
+    "author_name": "Eirik Newth",
+    "author_url": "https://www.flickr.com/photos/eiriknewth/",
+    "source": "https://flic.kr/p/2qY8f",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "8eaf19f9630e0922d79a31b5bba125a150a7ded45e1930873e04f1b3637183e3",
+    "crop_sha256": "51be8104bb79e211e285ed6f7503289324bb83829538faa4005c1fcc4f219274"
+  },
+  {
+    "file": "000000265433.jpg",
+    "label": "Собака",
+    "bbox_percent": [
+      7.651563,
+      5.468384,
+      66.45,
+      94.330211
+    ],
+    "coco_annotation": 1943,
+    "title": "Emma likes her frisbee",
+    "author_name": "bgreenlee",
+    "author_url": "https://www.flickr.com/photos/bgreenlee/",
+    "source": "https://flic.kr/p/vQLof",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "b78fc4ac49eb78ba116658cff4c4054babab69f987a43b24a9ac4a676497f820",
+    "crop_sha256": "cf6fd2b6fb9c5bc2ef6de96468efec4f9ddce3b4fb4d5fe658211929e80f8a67"
+  },
+  {
+    "file": "000000508846.jpg",
+    "label": "Кошка",
+    "bbox_percent": [
+      25.601562,
+      46.741935,
+      53.335938,
+      44.269585
+    ],
+    "coco_annotation": 47074,
+    "title": "Cleo's Sink",
+    "author_name": "starmist1",
+    "author_url": "https://www.flickr.com/photos/starmist1/",
+    "source": "https://flic.kr/p/2aKgTJ",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "c0f3fb4f322b3ad27542ed3d4f85bd4fcda15864cf2c665cdc36a793cb1911a3",
+    "crop_sha256": "5ac6ce8b667ce52f2eb1232507d0cc14d425735f57f4312bd88dfed0ea608b5b"
+  },
+  {
+    "file": "000000339852.jpg",
+    "label": "Собака",
+    "bbox_percent": [
+      8.189062,
+      0.0,
+      65.39375,
+      100.0
+    ],
+    "coco_annotation": 9395,
+    "title": "Big truck comin'!",
+    "author_name": "| El Caganer - Over 9 Million views!",
+    "author_url": "https://www.flickr.com/photos/seat850/",
+    "source": "https://flic.kr/p/5pgFi4",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "1f0bbfa4e5b0ff85043160f4be69c10b1c4e23e57df27410626b286c8471984e",
+    "crop_sha256": "7cd472efb92be465eefb07d2a587d66104610d0c1e23b77508938491411203b7"
+  },
+  {
+    "file": "000000025138.jpg",
+    "label": "Кошка",
+    "bbox_percent": [
+      0.428125,
+      0.214623,
+      92.321875,
+      90.752358
+    ],
+    "coco_annotation": 48366,
+    "title": "Kitten",
+    "author_name": "kewl",
+    "author_url": "https://www.flickr.com/photos/kewl/",
+    "source": "https://flic.kr/p/aZZ3L4",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "22f4b8df6d81cccf39e46ff5a4e30cf89824b5455c409694623b03cd380eb91c",
+    "crop_sha256": "5db36782bf90329af52d8aec00da5fc0b16831ee88d164de42973971a959de54"
+  },
+  {
+    "file": "000000041867.jpg",
+    "label": "Птица",
+    "bbox_percent": [
+      12.524,
+      13.218997,
+      82.144,
+      78.970976
+    ],
+    "coco_annotation": 37653,
+    "title": "Common Myna",
+    "author_name": "Balaji _ Photography",
+    "author_url": "https://www.flickr.com/photos/bbalaji/",
+    "source": "https://flic.kr/p/4BNVNw",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "759f79c45cea90b9130c58727e141594bab413709b267c87148d4f058cd2bdad",
+    "crop_sha256": "ca55fcbc4e3004e8ac8738cfd91e7f01760f6a895878693f8a55e864a0eda692"
+  },
+  {
+    "file": "000000143792.jpg",
+    "label": "Собака",
+    "bbox_percent": [
+      45.24375,
+      15.18267,
+      49.701562,
+      81.779859
+    ],
+    "coco_annotation": 11355,
+    "title": "Haaappyyy!!",
+    "author_name": "Brian J Kelly",
+    "author_url": "https://www.flickr.com/photos/bjkelly/",
+    "source": "https://flic.kr/p/9wyEdq",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "1901cf817f38263a730d8b4cb301c214788d01f21b38a620de739648c43d5f8c",
+    "crop_sha256": "72422dacfc8e57d5000e3dc4eb9ee7cb82f5986e467f2e9cc401c4348a497bf9"
+  },
+  {
+    "file": "000000209685.jpg",
+    "label": "Птица",
+    "bbox_percent": [
+      35.153125,
+      35.107728,
+      43.760937,
+      27.742389
+    ],
+    "coco_annotation": 42133,
+    "title": "Carolina Chickadee",
+    "author_name": "Markoz46",
+    "author_url": "https://www.flickr.com/photos/markoz46/",
+    "source": "https://flic.kr/p/g27SEU",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "8c7990a446ba4cd3d25c33ed3c1b0c017ede0ac23ac5433c5fc518f0dbd17005",
+    "crop_sha256": "e17e9ed40134b06aac9e03eb3497bf127e950dadf62ab948b8b265cf6d81b8dc"
+  },
+  {
+    "file": "000000349964.jpg",
+    "label": "Собака",
+    "bbox_percent": [
+      4.31875,
+      15.485937,
+      74.49375,
+      65.384375
+    ],
+    "coco_annotation": 4804,
+    "title": "Meg loves her frisbee",
+    "author_name": "Jon Evans",
+    "author_url": "https://www.flickr.com/photos/jonevans/",
+    "source": "https://flic.kr/p/oZvFc",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "7fddaf00f9a846bea7069a5cf008cf8269c7899181005c83fac36d1f46d1c944",
+    "crop_sha256": "263fe86a5fcd8653c1493840fd8eafb4c52ecf146b20e18dfc83ae61abf43ea7"
+  },
+  {
+    "file": "000000157099.jpg",
+    "label": "Собака",
+    "bbox_percent": [
+      8.548438,
+      22.526932,
+      44.81875,
+      50.515222
+    ],
+    "coco_annotation": 8540,
+    "title": "the superdog",
+    "author_name": "jared",
+    "author_url": "https://www.flickr.com/photos/generated/",
+    "source": "https://flic.kr/p/5X4bwk",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "8775dfd651a220a47678ee98a960e1db43976b092cb821909a708cf4d674610e",
+    "crop_sha256": "30d94de3f51b389a2076e4386bdcb412fa662b7448f716ba7a04d9d57a96155b"
+  },
+  {
+    "file": "000000537955.jpg",
+    "label": "Собака",
+    "bbox_percent": [
+      24.545312,
+      28.283333,
+      71.060937,
+      47.272917
+    ],
+    "coco_annotation": 9120,
+    "title": "Dog in the kitchen",
+    "author_name": "Dan Harrelson",
+    "author_url": "https://www.flickr.com/photos/dharrels/",
+    "source": "https://flic.kr/p/5HBS43",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "59f8d1e753c53570abcce41f8ccd64484b5890b71c5542c7042207517fdd1967",
+    "crop_sha256": "4f75172a5795f3a43fc576e4295d1f090021fe49eaed6c17ef4e441fefd1fc11"
+  },
+  {
+    "file": "000000337139.jpg",
+    "label": "Птица",
+    "bbox_percent": [
+      39.229687,
+      25.236534,
+      23.623438,
+      74.763466
+    ],
+    "coco_annotation": 37274,
+    "title": "Bird (3)",
+    "author_name": "pasa47",
+    "author_url": "https://www.flickr.com/photos/pasa/",
+    "source": "https://flic.kr/p/frWAsp",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "f7188b7086823d55ec4df6a46b4f509f73eb5eda389473f2fa38ae9a52aa7e05",
+    "crop_sha256": "215d8e3f510f5178d804298858a26b8e7d7524cc4d952e9768bba0f2515d2e26"
+  },
+  {
+    "file": "000000436044.jpg",
+    "label": "Птица",
+    "bbox_percent": [
+      35.992188,
+      34.140187,
+      23.45,
+      42.915888
+    ],
+    "coco_annotation": 36312,
+    "title": "Bird",
+    "author_name": "Joe Shlabotnik",
+    "author_url": "https://www.flickr.com/photos/joeshlabotnik/",
+    "source": "https://flic.kr/p/5NqUsy",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "ab9bbc909df6727085d039e7166228f21ba5f8d3caa8d7ed3c3169f44f1f4fc8",
+    "crop_sha256": "e289afd20abbeab0e3c21f8fe70b09322110915f82ca51446b78bc4d4b4438c7"
+  },
+  {
+    "file": "000000171058.jpg",
+    "label": "Кошка",
+    "bbox_percent": [
+      37.242188,
+      22.185012,
+      58.378125,
+      62.498829
+    ],
+    "coco_annotation": 47256,
+    "title": "Ft. the Colours of Winter",
+    "author_name": "Clownhouse III",
+    "author_url": "https://www.flickr.com/photos/clownhousethethird/",
+    "source": "https://flic.kr/p/5xR9Y4",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "8ba238238ef1faf14d3c9ce224719abb8349d0806d1a14cec942d0076390658d",
+    "crop_sha256": "5d5d7973ee892b2a111fa9ad3ef621b1949bdfa1c8baeac7e1e49ecf77acface"
+  },
+  {
+    "file": "000000356092.jpg",
+    "label": "Птица",
+    "bbox_percent": [
+      28.735417,
+      1.615625,
+      71.264583,
+      97.414063
+    ],
+    "coco_annotation": 39020,
+    "title": "Umbrella Cockatoo",
+    "author_name": "JunCTionS",
+    "author_url": "https://www.flickr.com/photos/junctions/",
+    "source": "https://flic.kr/p/5tAGce",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "70e6c444a6d57d16a5413b00cfbee2a800bcd3bc2fea47d061271057c28651f4",
+    "crop_sha256": "7e432bf457b81545dd00193175fa805ef1f8023ac16583e7bba773916b1c83f2"
+  },
+  {
+    "file": "000000168698.jpg",
+    "label": "Кошка",
+    "bbox_percent": [
+      15.295312,
+      16.179798,
+      76.475,
+      49.662626
+    ],
+    "coco_annotation": 48229,
+    "title": "Cat Bed Suitcase",
+    "author_name": "Uriel 1998",
+    "author_url": "https://www.flickr.com/photos/uriel1998/",
+    "source": "https://flic.kr/p/7MvpTA",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "48ce15cf82cae5978883ac23e2917a535a72f1434d56e43cd736ec4987d48290",
+    "crop_sha256": "9e0e7f05859fbc2918137c823e4567505baf63616b8fd5b04da92bd884d9c7b9"
+  },
+  {
+    "file": "000000210144.jpg",
+    "label": "Собака",
+    "bbox_percent": [
+      6.667188,
+      11.3125,
+      75.454688,
+      68.08125
+    ],
+    "coco_annotation": 11060,
+    "title": "Link Gets A Bath",
+    "author_name": "Tobyotter",
+    "author_url": "https://www.flickr.com/photos/78428166@N00/",
+    "source": "https://flic.kr/p/6RRNyE",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "63b2db8f762b1a4ac3bc946ed16f917b6ae2abaa5f3cbf8b9f1ca89cf01c6e90",
+    "crop_sha256": "3b4619c47956b3da6944d8bb4d188d82f2fee7e37e878b8e79eadf8091bf9fdd"
+  },
+  {
+    "file": "000000537652.jpg",
+    "label": "Птица",
+    "bbox_percent": [
+      20.204688,
+      31.464583,
+      49.623437,
+      54.958333
+    ],
+    "coco_annotation": 37416,
+    "title": "Bird",
+    "author_name": "Newtown grafitti",
+    "author_url": "https://www.flickr.com/photos/newtown_grafitti/",
+    "source": "https://flic.kr/p/fpRoEE",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "e3e2dc68061295a99621ad12b445bd2fbaa40d0aead101d4e553a721fb8773b9",
+    "crop_sha256": "08a063e3232039cc6a8224b42225e5449958a029287036608f760c4641774512"
+  },
+  {
+    "file": "000000308919.jpg",
+    "label": "Птица",
+    "bbox_percent": [
+      37.154688,
+      23.518519,
+      28.209375,
+      64.807018
+    ],
+    "coco_annotation": 37601,
+    "title": "Dove Right Above Me-3",
+    "author_name": "zeevveez",
+    "author_url": "https://www.flickr.com/photos/zeevveez/",
+    "source": "https://flic.kr/p/fKgEgh",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "90c139a920c0ae669bf0e816d7de31d58c5994c504ebe0b02885981662a085ab",
+    "crop_sha256": "7f4928745a9b5a29528c7be94aa73cd8bdf80a1b8c66a8ffa26e31eda10a0e9d"
+  },
+  {
+    "file": "000000435922.jpg",
+    "label": "Кошка",
+    "bbox_percent": [
+      27.759375,
+      2.529167,
+      41.284375,
+      88.675
+    ],
+    "coco_annotation": 46842,
+    "title": "Kitty on Desk (3)",
+    "author_name": "tachyondecay",
+    "author_url": "https://www.flickr.com/photos/tachyondecay/",
+    "source": "https://flic.kr/p/7Bw6Mf",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "22bdceb82faa1c44463c1637604d8665d45122b15317197958569f57d3567120",
+    "crop_sha256": "6b4c37230a80154cc0fb93480d6856cad775babbbc0545f80e0b85d37b43e7f2"
+  },
+  {
+    "file": "000000039828.jpg",
+    "label": "Кошка",
+    "bbox_percent": [
+      14.057813,
+      32.312397,
+      62.1375,
+      53.018182
+    ],
+    "coco_annotation": 50430,
+    "title": "sink-of-Tula",
+    "author_name": "Spring Dew",
+    "author_url": "https://www.flickr.com/photos/spring_dew/",
+    "source": "https://flic.kr/p/3XWje",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "489af10c691e9716f6875a8553647291ebe4af4066905acab3b64d5e0bdb1851",
+    "crop_sha256": "9def006695ff3e6c171403ade60e0bb17bc524a80fabfd33142d8a60fa344b7b"
+  },
+  {
+    "file": "000000096618.jpg",
+    "label": "Собака",
+    "bbox_percent": [
+      51.773438,
+      36.1,
+      44.139063,
+      62.625424
+    ],
+    "coco_annotation": 7742,
+    "title": "Front door - hopeful",
+    "author_name": "grongar",
+    "author_url": "https://www.flickr.com/photos/grongar/",
+    "source": "https://flic.kr/p/bdeWFZ",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "3cfbffdc12f8078a2696c5a705e6cc81d54d0e2893de6d27ccd1a366ee3d7095",
+    "crop_sha256": "d2f22dc6534c5e7ed862c2052870830121cd582cf5bd9dfc890e8c4a8da1a867"
+  },
+  {
+    "file": "000000135076.jpg",
+    "label": "Птица",
+    "bbox_percent": [
+      31.498437,
+      19.313817,
+      43.525,
+      78.11007
+    ],
+    "coco_annotation": 36565,
+    "title": "Western Scrub Jay (juvenile)|NMP | 2013-07-28at10-39-585",
+    "author_name": "Bettina Arrigoni",
+    "author_url": "https://www.flickr.com/photos/barrigoni/",
+    "source": "https://flic.kr/p/fjhHow",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "de0bf46d135084e36c2c296ee33ea41f64b244c3f8a90b5d986bce20a12cf5a1",
+    "crop_sha256": "324c57687cf2213a323475b7c0e703e90c37915d7825e3f6e909ead2cc00ae44"
+  },
+  {
+    "file": "000000075057.jpg",
+    "label": "Птица",
+    "bbox_percent": [
+      37.984375,
+      21.227373,
+      41.034375,
+      69.181015
+    ],
+    "coco_annotation": 42810,
+    "title": "Red Winged Blackbird Juvenile Male",
+    "author_name": "born1945",
+    "author_url": "https://www.flickr.com/photos/12567713@N00/",
+    "source": "https://flic.kr/p/bWD7io",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "cf07d456d12f2487772be194cccc1bb608cb3f410c68770c08a2930ccf28f8f5",
+    "crop_sha256": "06028195298d193d25e0b95e74f0a11ba8f1c885670291f154253f1356def936"
+  },
+  {
+    "file": "000000284292.jpg",
+    "label": "Птица",
+    "bbox_percent": [
+      24.95625,
+      32.447307,
+      74.564062,
+      67.552693
+    ],
+    "coco_annotation": 38943,
+    "title": "Blue Bird",
+    "author_name": "Dmitry Baranovskiy",
+    "author_url": "https://www.flickr.com/photos/dmitry-baranovskiy/",
+    "source": "https://flic.kr/p/fyGsqk",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "c531a883fb34b899153d5a642b01fe3a493d598508bc1f2d68825a05cdf43533",
+    "crop_sha256": "ac7a42b5e6dca8eafdc488e2cf394adcc03885019f6fe2b1b6a7d684862d339d"
+  },
+  {
+    "file": "000000285733.jpg",
+    "label": "Кошка",
+    "bbox_percent": [
+      46.321875,
+      21.760446,
+      32.089062,
+      42.969359
+    ],
+    "coco_annotation": 50129,
+    "title": "Frank is checking out my luggage",
+    "author_name": "Carl Johan",
+    "author_url": "https://www.flickr.com/photos/carl-johan/",
+    "source": "https://flic.kr/p/5RWSa8",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "c459e442f7c45578a04ad5e8e192a691d5808ddfadc7ad9586778b7262bc4289",
+    "crop_sha256": "88854a14b596f5c65a7af9b98e86c20add3ccc4d745fe74c8e4895f25f0c2130"
+  },
+  {
+    "file": "000000478665.jpg",
+    "label": "Птица",
+    "bbox_percent": [
+      33.724,
+      15.438725,
+      33.374,
+      75.159314
+    ],
+    "coco_annotation": 41045,
+    "title": "Rhinoceros Hornbill",
+    "author_name": "Steve Wilson - over 10 million views Thanks !!",
+    "author_url": "https://www.flickr.com/photos/pokerbrit/",
+    "source": "https://flic.kr/p/6gJezv",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "64540a7f1afb86c6cbe9039cd0b65ea2b0a57d7858e3f671c7226b9712bdedd2",
+    "crop_sha256": "bda625a02bed462b1aa05dda6aed9c214413b6ac2eca646e7bbbf7ea47c7f09e"
+  },
+  {
+    "file": "000000579008.jpg",
+    "label": "Кошка",
+    "bbox_percent": [
+      32.764063,
+      25.077103,
+      55.504688,
+      62.640187
+    ],
+    "coco_annotation": 50462,
+    "title": "Wodan in the sink",
+    "author_name": "selmerv",
+    "author_url": "https://www.flickr.com/photos/selmer/",
+    "source": "https://flic.kr/p/8Aedgz",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "32024b2209ba84c6ab9e7e037fb04430d1bce833cd2854d78c081967409abbb7",
+    "crop_sha256": "39757341f52a5b12b79f7c4741d69543d5945b4c6a1b9a1981bfbbf8223615b8"
+  },
+  {
+    "file": "000000371890.jpg",
+    "label": "Кошка",
+    "bbox_percent": [
+      40.14375,
+      28.78125,
+      59.85625,
+      71.21875
+    ],
+    "coco_annotation": 48948,
+    "title": "ajb90996",
+    "author_name": "ajbunsby",
+    "author_url": "https://www.flickr.com/photos/ajbunsby/",
+    "source": "https://flic.kr/p/9AYdfu",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "17ea59c7e1d36e1ab8ce1139face03e4d5ceeb62a97326e77e0dcb5f75e9a815",
+    "crop_sha256": "b8d00488b754e81f98c11012750dfe6f087669ad2e6bc26f28c66b6c52a45de4"
+  },
+  {
+    "file": "000000524245.jpg",
+    "label": "Собака",
+    "bbox_percent": [
+      22.058548,
+      19.071875,
+      77.662763,
+      65.525
+    ],
+    "coco_annotation": 12919,
+    "title": "Have Your Back, I Can.  Yes!",
+    "author_name": "Ian Sane",
+    "author_url": "https://www.flickr.com/photos/31246066@N04/",
+    "source": "https://flic.kr/p/edwgy1",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "0c09f416abad6f3af3cff66cad5777a09562b156bc1ba4564f840fd3b470556b",
+    "crop_sha256": "73edfb5318db482d9e7079761c30771430ed6bc101f2fc0af01ea89de3da2815"
+  },
+  {
+    "file": "000000403639.jpg",
+    "label": "Кошка",
+    "bbox_percent": [
+      44.678125,
+      0.0,
+      47.740625,
+      68.602083
+    ],
+    "coco_annotation": 49841,
+    "title": "Lucy looks for her spot in the minefield of Gagdetry",
+    "author_name": "Rochelle Hartman",
+    "author_url": "https://www.flickr.com/photos/tinfoilraccoon/",
+    "source": "https://flic.kr/p/aV1Z5k",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "1053f258ac0f3ca2a8849a63995beab270b823da4764e40864bcb945c68ff3ca",
+    "crop_sha256": "ae8761446fb75ac6c1859ab761ac80282fb8ff3d1134d7f09f1c8f578fe898b0"
+  },
+  {
+    "file": "000000413650.jpg",
+    "label": "Кошка",
+    "bbox_percent": [
+      23.135831,
+      25.078125,
+      67.733021,
+      62.192187
+    ],
+    "coco_annotation": 48702,
+    "title": "The cat next door",
+    "author_name": "Pierre-Selim",
+    "author_url": "https://www.flickr.com/photos/pierre-selim/",
+    "source": "https://flic.kr/p/ayEBLR",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "2a6364ba124f11aad806aa1fa83aeb7c3e7cae15318e00e6e1d9dab009aa9f78",
+    "crop_sha256": "2910c8be78f1d7b4ddbfb84367813cfd67e57fb0bfbc51617632de5dcf851a46"
+  },
+  {
+    "file": "000000036823.jpg",
+    "label": "Птица",
+    "bbox_percent": [
+      29.275,
+      24.421569,
+      33.975,
+      55.923203
+    ],
+    "coco_annotation": 39655,
+    "title": "Colorful bird on the Taft Point trail",
+    "author_name": "btwashburn",
+    "author_url": "https://www.flickr.com/photos/btwashburn/",
+    "source": "https://flic.kr/p/fojnfC",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "80ccc7e4c8d52a478d43d758fa9a4c3503d8937e860c3dcccc0b07da4c3567c3",
+    "crop_sha256": "c8a350939302d727d5467037289f30e007848db825a585183a2310ab56e9c669"
+  },
+  {
+    "file": "000000058210.jpg",
+    "label": "Птица",
+    "bbox_percent": [
+      40.120312,
+      15.841304,
+      40.11875,
+      64.223913
+    ],
+    "coco_annotation": 39139,
+    "title": "Oriental Magpie Robin (Female/Juvenile)",
+    "author_name": "AntoGros",
+    "author_url": "https://www.flickr.com/photos/atony/",
+    "source": "https://flic.kr/p/cwNn8A",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "5f2c639d0d525c1d31061daf055605213abdeb94e745e21b42ded5f166c43c37",
+    "crop_sha256": "4fd7b90ab1bc060c3b94a98517ab138fd9f8c53dcec1dfb07db91fdabe85a46f"
+  },
+  {
+    "file": "000000553721.jpg",
+    "label": "Собака",
+    "bbox_percent": [
+      43.464062,
+      15.412393,
+      56.535938,
+      84.587607
+    ],
+    "coco_annotation": 14653,
+    "title": "Harley and her Frisbee",
+    "author_name": "bronwynmc",
+    "author_url": "https://www.flickr.com/photos/bronwynmc/",
+    "source": "https://flic.kr/p/awW6oT",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "e77ae5e88336a4caf5d5ced375bc1c9443704f1da2cc05909aa1ace05a150fd0",
+    "crop_sha256": "fb9bb41cbdaf5331272484a5d58f005c5cd1e4ab0e4384bc1e0b08774893f1b2"
+  },
+  {
+    "file": "000000000599.jpg",
+    "label": "Кошка",
+    "bbox_percent": [
+      0.14375,
+      9.12285,
+      64.453125,
+      89.864865
+    ],
+    "coco_annotation": 50915,
+    "title": "mine!!!",
+    "author_name": "^ Missi ^",
+    "author_url": "https://www.flickr.com/photos/15481483@N06/",
+    "source": "https://flic.kr/p/dz35RA",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "dad1d6d7d413e6e1db7fd6db52f82cf16bd64ba6b4d9001b754a62c4555344ad",
+    "crop_sha256": "037fe2ae37fcce18cbf705dc7d5cc28320f0022b3337573964df50ad2ae0e626"
+  },
+  {
+    "file": "000000297394.jpg",
+    "label": "Собака",
+    "bbox_percent": [
+      36.257812,
+      32.929742,
+      33.292187,
+      30.70726
+    ],
+    "coco_annotation": 8249,
+    "title": "My frisbee!",
+    "author_name": "Bo Brinkman",
+    "author_url": "https://www.flickr.com/photos/bobrinkman/",
+    "source": "https://flic.kr/p/48NSMH",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "fad9a6476b6c44b8a108e1b5b731c639eb3153229be14e9bdf7cc33440d826b0",
+    "crop_sha256": "07e99c92d6d34fca7120393bfb0cc87167e0759414280d5413d8871628252f75"
+  },
+  {
+    "file": "000000463114.jpg",
+    "label": "Птица",
+    "bbox_percent": [
+      53.83301,
+      22.414062,
+      22.229126,
+      46.335938
+    ],
+    "coco_annotation": 37396,
+    "title": "Posing!",
+    "author_name": "Michael Khor",
+    "author_url": "https://www.flickr.com/photos/mk-creatures/",
+    "source": "https://flic.kr/p/g8qCcp",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "6bb93a8a3bc44dbc6727e51478f233d3484db5cf3d7e936350133df2b9eda8fc",
+    "crop_sha256": "ae63cd3cc27988128fc74833e9a8cf31b6496996474f19d8e48ce6be276eb071"
+  },
+  {
+    "file": "000000426842.jpg",
+    "label": "Собака",
+    "bbox_percent": [
+      28.168301,
+      15.351307,
+      45.648693,
+      55.498366
+    ],
+    "coco_annotation": 3191,
+    "title": "Mutton is a good mouse and keyboard warmer. #oes #oldenglishsheepdog #dog #apple #mac #geek",
+    "author_name": "betsyweber",
+    "author_url": "https://www.flickr.com/photos/betsyweber/",
+    "source": "https://flic.kr/p/dj8J68",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "fef1f1798bb406727efa9fab2f81653648298acadc5f33f644db4088f1e7c6bd",
+    "crop_sha256": "d087a6464b1d737772f13388cbf32b3a771b30835967a71c7dc7c4d692e71961"
+  },
+  {
+    "file": "000000171595.jpg",
+    "label": "Собака",
+    "bbox_percent": [
+      31.085938,
+      34.022917,
+      68.914062,
+      49.095833
+    ],
+    "coco_annotation": 5579,
+    "title": "Dog Nose Through Chair Lattice",
+    "author_name": "kulicki",
+    "author_url": "https://www.flickr.com/photos/wkulicki/",
+    "source": "https://flic.kr/p/77peN6",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "d1076cb635238aaa93ef0393987690e5550c20ab4792305765fd3b2fcb6f3dfb",
+    "crop_sha256": "7f6787d83bafc4bdf81f26d969b3f06233a597c8f2d1c6703f8bfe84051b1cc8"
+  },
+  {
+    "file": "000000058139.jpg",
+    "label": "Кошка",
+    "bbox_percent": [
+      37.466,
+      29.246499,
+      62.34,
+      48.386555
+    ],
+    "coco_annotation": 49887,
+    "title": "Wicket is very regal",
+    "author_name": "karindalziel",
+    "author_url": "https://www.flickr.com/photos/nirak/",
+    "source": "https://flic.kr/p/MvnAs",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "21cd0f2b108e3d91ff927411b7138ed48e2a63f4d1f865751a8d1eb1db82b6d1",
+    "crop_sha256": "bfc493ffe08df9fa326269a20ac95547eeaa7f3147dffccd7816fcc30b357a25"
+  },
+  {
+    "file": "000000128528.jpg",
+    "label": "Собака",
+    "bbox_percent": [
+      60.54375,
+      12.101996,
+      21.409375,
+      58.350333
+    ],
+    "coco_annotation": 8108,
+    "title": "red dog rescue",
+    "author_name": "fPat",
+    "author_url": "https://www.flickr.com/photos/fpat/",
+    "source": "https://flic.kr/p/64Epuf",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "9d400fd948b741976242f98af07240e3a37d8c486044c8cdde82854622e844ca",
+    "crop_sha256": "d55eca01090bb08beaa6d0c8f75a1724495bea0e5ed7a834962eef34dad208f4"
+  },
+  {
+    "file": "000000470521.jpg",
+    "label": "Кошка",
+    "bbox_percent": [
+      19.19375,
+      0.0,
+      60.321875,
+      53.979167
+    ],
+    "coco_annotation": 46790,
+    "title": "Cat Handbag 2",
+    "author_name": "Yortw",
+    "author_url": "https://www.flickr.com/photos/yortw/",
+    "source": "https://flic.kr/p/8oQCBU",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "2b63b0831bb64fc165a5b08e75b7548e292424c959c07d194f57a1281424886c",
+    "crop_sha256": "3434ea19e787f9019a86979763a8837beca3103bea3a8f7e788499733fc44364"
+  },
+  {
+    "file": "000000065443.jpg",
+    "label": "Собака",
+    "bbox_percent": [
+      25.179431,
+      1.2125,
+      72.708972,
+      83.434375
+    ],
+    "coco_annotation": 8126,
+    "title": "Trace the wonder foster dog",
+    "author_name": "harbortrees",
+    "author_url": "https://www.flickr.com/photos/11777792@N06/",
+    "source": "https://flic.kr/p/53kYXA",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "ceed8ed5fb9156ffc3e403c589907be6e29998195a43a86144ac51b124f717e0",
+    "crop_sha256": "79230c63fc9bd710c6075890aeb1a20238e468700121abf0af83c5283d5e69f5"
+  },
+  {
+    "file": "000000163684.jpg",
+    "label": "Собака",
+    "bbox_percent": [
+      28.108,
+      6.494012,
+      40.08,
+      89.868263
+    ],
+    "coco_annotation": 1817197,
+    "title": "Dog with a tie",
+    "author_name": "vasile23",
+    "author_url": "https://www.flickr.com/photos/vasile23/",
+    "source": "https://flic.kr/p/5VpMXS",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "db05369d058398055ab9bbb1116ee671df169f5ea96b87eb02fa19d7c93ac891",
+    "crop_sha256": "02f6b99a65c4821e9e481e45b952a698d910cfb37409dd6febf647958b1fa892"
+  },
+  {
+    "file": "000000309721.jpg",
+    "label": "Птица",
+    "bbox_percent": [
+      29.917187,
+      17.203349,
+      48.739063,
+      66.667464
+    ],
+    "coco_annotation": 39358,
+    "title": "Black Swan in Retiro Park in Madrid Spain - Creative Commons by gnuckx 4 m&m xxx.m",
+    "author_name": "gnuckx",
+    "author_url": "https://www.flickr.com/photos/gnuckx/",
+    "source": "https://flic.kr/p/5TzEiE",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "4ff97090db05f9b47cbde99f75ef24c6d99fb6b23dfefdfe2d36ab88530a6a9c",
+    "crop_sha256": "7828df1b8a31e90ef51fcb6d937af753637b4fa2d36c4f14f679f27bec25bccb"
+  },
+  {
+    "file": "000000146334.jpg",
+    "label": "Собака",
+    "bbox_percent": [
+      33.794393,
+      28.020312,
+      66.205607,
+      71.979687
+    ],
+    "coco_annotation": 1845,
+    "title": "Self portrait",
+    "author_name": "mirry.fm",
+    "author_url": "https://www.flickr.com/photos/la-mirry/",
+    "source": "https://flic.kr/p/7CXaHt",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "3ecaf57b2c8d83eb5bd0fc2649fe0636054b370707c5815531d5fca293777933",
+    "crop_sha256": "d61343dfae7098116854d481f4afdf87aad4da04eef98f70b182cedf1c32baee"
+  },
+  {
+    "file": "000000546584.jpg",
+    "label": "Собака",
+    "bbox_percent": [
+      43.629688,
+      27.192037,
+      40.675,
+      49.697892
+    ],
+    "coco_annotation": 7258,
+    "title": "penny-19wks-1",
+    "author_name": "shepdelacreme",
+    "author_url": "https://www.flickr.com/photos/daniel_shepherd/",
+    "source": "https://flic.kr/p/6eEnfH",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "ac97a351baafcb1c96488105e56154e402aa7ef219394561962ffe51034b9887",
+    "crop_sha256": "c09518f709a725e04ebe79d76dfa57acba381113c04f3b53b1cd1ea26fd15217"
+  },
+  {
+    "file": "000000346985.jpg",
+    "label": "Кошка",
+    "bbox_percent": [
+      0.574,
+      7.111111,
+      74.494,
+      59.483483
+    ],
+    "coco_annotation": 52516,
+    "title": "2010-03-19",
+    "author_name": "dphiffer",
+    "author_url": "https://www.flickr.com/photos/dphiffer/",
+    "source": "https://flic.kr/p/7LUgpg",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "b9a1213922a2d327ff0481f366f1f97a4180a69baf2451fce6db45fb8ccfc09a",
+    "crop_sha256": "8ecd2be3844d0ea89eb07f7965d3d307b25dd8081a97ed0618bfa4060f8885cf"
+  },
+  {
+    "file": "000000487333.jpg",
+    "label": "Кошка",
+    "bbox_percent": [
+      39.596875,
+      30.926778,
+      44.5875,
+      37.069038
+    ],
+    "coco_annotation": 47607,
+    "title": "Ginger sniffs a banana",
+    "author_name": "NathaniaJohnson",
+    "author_url": "https://www.flickr.com/photos/14079872@N00/",
+    "source": "https://flic.kr/p/bmRbGz",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "b97317330c1447a741e96729ce144f44d366aa149cdc9994c37d07d705bf9c43",
+    "crop_sha256": "9cc170ff7b9d8984ca240c440421cb26ea47beba01e1e661f9e85b6fcc2c631b"
+  },
+  {
+    "file": "000000254050.jpg",
+    "label": "Собака",
+    "bbox_percent": [
+      28.7625,
+      16.451563,
+      59.679167,
+      68.75
+    ],
+    "coco_annotation": 8116,
+    "title": "Ultimate Trail Dog Pack",
+    "author_name": "Musespeak",
+    "author_url": "https://www.flickr.com/photos/musespeak/",
+    "source": "https://flic.kr/p/e6Svx9",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "e73d3bc9f72e15c26cb89592f33fb368ca7dd831f2b0c235379fc0f5c036e52f",
+    "crop_sha256": "485345b9571e06e8b0cd3769721aa81b43b05fdbc82ffeac12980b7d7bf41fba"
+  },
+  {
+    "file": "000000419051.jpg",
+    "label": "Кошка",
+    "bbox_percent": [
+      35.229688,
+      7.769953,
+      64.770312,
+      90.765258
+    ],
+    "coco_annotation": 47759,
+    "title": "Sally's tongue",
+    "author_name": "andrechinn",
+    "author_url": "https://www.flickr.com/photos/andrec/",
+    "source": "https://flic.kr/p/4tXJTN",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "daf02eb529fbeb8a8fb9f2da468fabca6d8f60664242ebdc027615cdc1d9d791",
+    "crop_sha256": "5b74d9fa8f42ee5dce3225ba8f024f562d32f18f4c3a0df8213a10ad015284f3"
+  },
+  {
+    "file": "000000153960.jpg",
+    "label": "Собака",
+    "bbox_percent": [
+      0.270312,
+      0.201405,
+      94.214063,
+      91.112412
+    ],
+    "coco_annotation": 2297,
+    "title": "Lazy Dog",
+    "author_name": "desertdutchman",
+    "author_url": "https://www.flickr.com/photos/kretyen/",
+    "source": "https://flic.kr/p/5yY6v4",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "175cb603ea10af31237dccf617e9a454ea96dbf08c782365759580b5d8b69bf1",
+    "crop_sha256": "cdb50ca387405846b88e6fe9498ec38aa060badecb0d918f9424e650fe746389"
+  },
+  {
+    "file": "000000254976.jpg",
+    "label": "Собака",
+    "bbox_percent": [
+      49.445312,
+      13.224335,
+      28.109375,
+      56.393536
+    ],
+    "coco_annotation": 9907,
+    "title": "DSC_0530e",
+    "author_name": "Robert Hensley",
+    "author_url": "https://www.flickr.com/photos/roberthensley/",
+    "source": "https://flic.kr/p/9UXXic",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "69cc0b1d07cc228c1b4aa2cd256309da8ca55a3dc36887f4dab961c8b6b283cd",
+    "crop_sha256": "e9abded23c76de21a2dce82dea57a4b1fd0f8e7529b2ecb55fcc7538bcc07f25"
+  },
+  {
+    "file": "000000018893.jpg",
+    "label": "Кошка",
+    "bbox_percent": [
+      8.088,
+      15.24,
+      46.876,
+      58.144
+    ],
+    "coco_annotation": 49341,
+    "title": "Sean's fav place",
+    "author_name": "ybunny",
+    "author_url": "https://www.flickr.com/photos/ybunny/",
+    "source": "https://flic.kr/p/6ZabHj",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "fecec2d95dbc104fd30f5e050274c6b5ae5cbf82a4a9cabcb195fb80da35351f",
+    "crop_sha256": "c896e3629a17a6014871e087c0a3f2e1f2fe5d337b0588312458f917bb7d4887"
+  },
+  {
+    "file": "000000060202.jpg",
+    "label": "Собака",
+    "bbox_percent": [
+      2.282812,
+      44.887588,
+      47.789062,
+      54.857143
+    ],
+    "coco_annotation": 6905,
+    "title": "Pleased to meet you",
+    "author_name": "John Mauremootoo",
+    "author_url": "https://www.flickr.com/photos/johnmauremootoo/",
+    "source": "https://flic.kr/p/f2Nj28",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "e9969276b779502a530db3996ccd9fdc76461c9e6f487fa1e471919aa65c20d1",
+    "crop_sha256": "6c638a6a4bd900c97549898aeb27504e34261052dc28204ff412fb44c5a24423"
+  },
+  {
+    "file": "000000281424.jpg",
+    "label": "Кошка",
+    "bbox_percent": [
+      0.0,
+      8.498829,
+      92.91875,
+      47.852459
+    ],
+    "coco_annotation": 51837,
+    "title": "P0001116",
+    "author_name": "wyzik",
+    "author_url": "https://www.flickr.com/photos/wyzik/",
+    "source": "https://flic.kr/p/eLP6c",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "e21794b70324a02105cc9744db91c22ffca6f10f60ab37e095cb61b2ef92d972",
+    "crop_sha256": "2e964bb5f1858b1675ed809bf4155497906e86526331164da0c318c97a3cf641"
+  },
+  {
+    "file": "000000577028.jpg",
+    "label": "Кошка",
+    "bbox_percent": [
+      36.63125,
+      22.409766,
+      50.885937,
+      75.675159
+    ],
+    "coco_annotation": 51835,
+    "title": "Lynx Lite",
+    "author_name": "cdaven80",
+    "author_url": "https://www.flickr.com/photos/thecyner/",
+    "source": "https://flic.kr/p/4YdMkd",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "d41e06d6d63c380d26693d8ac3c1191b258578e87191d6a462d532561ece1bd8",
+    "crop_sha256": "ac34b5d51548f82551d87b228e60f9fdf37988027e09b1a609bf52b08c3b848b"
+  }
+]
