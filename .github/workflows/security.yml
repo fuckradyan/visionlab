@@ -1,0 +1,22 @@
+name: VisionLab security
+
+on:
+  push:
+    branches: [ai-lab/baseline]
+  pull_request:
+    branches: [ai-lab/baseline]
+
+permissions:
+  contents: read
+
+jobs:
+  bandit:
+    uses: ./.github/workflows/bandit.yml
+    with:
+      head_sha: ${{ github.sha }}
+
+  trufflehog:
+    uses: ./.github/workflows/trufflehog.yml
+    with:
+      head_sha: ${{ github.event.pull_request.head.sha || github.sha }}
+      base_sha: ${{ github.event.pull_request.base.sha || github.event.before }}

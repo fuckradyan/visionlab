@@ -2,14 +2,16 @@ name: "CodeQL"
 
 on:
   push:
-    branches: [ "develop", "ls-release/**", "lse-release/**" ]
+    branches: [ai-lab/baseline]
+  pull_request:
+    branches: [ai-lab/baseline]
   schedule:
     - cron: '35 22 * * 0'
 
 jobs:
   analyze:
     name: Analyze
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:
       actions: read
@@ -24,6 +26,8 @@ jobs:
     steps:
     - name: Checkout repository
       uses: actions/checkout@v7
+      with:
+        persist-credentials: false
 
     - name: Initialize CodeQL
       uses: github/codeql-action/init@v4
